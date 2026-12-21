@@ -1,9 +1,6 @@
-import { PageHeading, StatePanel } from "@/components/ui";
-export default function Page() {
-  return (
-    <>
-      <PageHeading eyebrow="administration" title="importTitle" description="importDescription" />
-      <StatePanel state="empty" title="featureEmptyTitle" description="featureEmptyDescription" />
-    </>
-  );
+import { ImportWorkspace } from "@/components/import-workspace";
+import { loadDemoProcurement } from "@/lib/demo-procurement";
+export default async function Page() {
+  const { records } = await loadDemoProcurement();
+  return <ImportWorkspace knownIds={records.map((record) => record.id)} />;
 }

@@ -3,15 +3,11 @@ import { useLanguage } from "@/lib/i18n";
 import type { MessageKey } from "@/lib/translations";
 import { useEffect, useState } from "react";
 import { api, demoMode } from "@/lib/api";
-import { Button, PageHeading, StatePanel } from "./ui";
-export function PublicPage({
-  title,
-  description,
+import { Button, StatePanel } from "./ui";
+export function PublicDataState({
   emptyTitle,
   emptyDescription,
 }: {
-  title: MessageKey;
-  description: MessageKey;
   emptyTitle: MessageKey;
   emptyDescription: MessageKey;
 }) {
@@ -35,7 +31,6 @@ export function PublicPage({
   }, [attempt]);
   return (
     <>
-      <PageHeading title={title} description={description} />
       <StatePanel
         state={state}
         title={state === "empty" ? emptyTitle : undefined}

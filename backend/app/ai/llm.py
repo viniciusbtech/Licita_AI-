@@ -1,0 +1,134 @@
+"""Adaptador de LLM com timeout e limite de consumo (T080)."""
+
+import json
+import threading
+import time
+from dataclasses import dataclass
+from datetime import date
+from typing import Protocol
+
+import httpx
+
+from app.ai.config import AISettings, ai_settings
+
+URL_BASE = "https://generativelanguage.googleapis.com/v1beta/models"
+
+
+class LLMIndisponivel(Exception):
+    """Provedor não configurado, fora do ar, lento ou com resposta inválida."""
+
+
+class LimiteExcedido(Exception):
+    """Teto diário de consumo atingido."""
+
+
+@dataclass(frozen=True)
+class RespostaLLM:
+    dados: dict
+    tokens_entrada: int = 0
+    tokens_saida: int = 0
+    latencia_ms: int = 0
+    modelo: str = "simulado"
+
+
+class LLM(Protocol):
+    def gerar_json(self, sistema: str, pergunta: str, esquema: dict) -> RespostaLLM: ...
+
+
+class Orcamento:
+    """Contador diário em memória. Zera na virada do dia ou quando a API reinicia."""
+
+    def __init__(self, max_chamadas: int, max_tokens: int) -> None:
+        self.max_chamadas = max_chamadas
+        self.max_tokens = max_tokens
+        self._dia = date.today()
+        self.chamadas = 0
+        self.tokens = 0
+        self._trava = threading.Lock()
+
+    def reservar(self) -> None:
+        with self._trava:
+            if date.today() != self._dia:
+                self._dia, self.chamadas, self.tokens = date.today(), 0, 0
+            if self.chamadas >= self.max_chamadas or self.tokens >= self.max_tokens:
+                raise LimiteExcedido
+            self.chamadas += 1
+
+    def consumir(self, tokens: int) -> None:
+        with self._trava:
+            self.tokens += tokens
+
+
+orcamento = Orcamento(ai_settings.llm_max_chamadas_dia, ai_settings.llm_max_tokens_dia)
+
+
+def post_gemini(cfg: AISettings, caminho: str, corpo: dict, http: httpx.Client | None) -> dict:
+    chave = cfg.llm_api_key.get_secret_value()
+    if not chave:
+        raise LLMIndisponivel("LLM_API_KEY não definida")
+    cliente = http or httpx.Client()
+    try:
+        # A chave vai no cabeçalho, nunca na URL (URLs aparecem em logs).
+        r = cliente.post(
+            f"{URL_BASE}/{caminho}",
+            json=corpo,
+            headers={"x-goog-api-key": chave},
+            timeout=cfg.llm_timeout_s,
+        )
+        r.raise_for_status()
+        return r.json()
+    except httpx.HTTPStatusError as exc:
+        raise LLMIndisponivel(f"provedor respondeu HTTP {exc.response.status_code}") from exc
+    except (httpx.HTTPError, ValueError) as exc:
+        raise LLMIndisponivel(f"falha na chamada: {type(exc).__name__}") from exc
+    finally:
+        if http is None:
+            cliente.close()
+
+
+class GeminiLLM:
+    def __init__(
+        self,
+        cfg: AISettings = ai_settings,
+        http: httpx.Client | None = None,
+        limite: Orcamento = orcamento,
+    ) -> None:
+        self.cfg, self.http, self.limite = cfg, http, limite
+
+    def gerar_json(self, sistema: str, pergunta: str, esquema: dict) -> RespostaLLM:
+        self.limite.reservar()
+        inicio = time.monotonic()
+        corpo = {
+            "systemInstruction": {"parts": [{"text": sistema}]},
+            "contents": [{"role": "user", "parts": [{"text": pergunta}]}],
+            "generationConfig": {
+                "responseMimeType": "application/json",
+                "responseSchema": esquema,
+                "maxOutputTokens": self.cfg.llm_max_output_tokens,
+            },
+        }
+        dados = post_gemini(self.cfg, f"{self.cfg.llm_model}:generateContent", corpo, self.http)
+        uso = dados.get("usageMetadata", {})
+        entrada = uso.get("promptTokenCount", 0)
+        saida = uso.get("candidatesTokenCount", 0) + uso.get("thoughtsTokenCount", 0)
+        self.limite.consumir(entrada + saida)
+        try:
+            partes = dados["candidates"][0]["content"]["parts"]
+            conteudo = json.loads("".join(p.get("text", "") for p in partes))
+            if not isinstance(conteudo, dict):
+                raise ValueError
+        except (KeyError, IndexError, TypeError, ValueError) as exc:
+            raise LLMIndisponivel("resposta do provedor em formato inesperado") from exc
+        latencia = int((time.monotonic() - inicio) * 1000)
+        return RespostaLLM(conteudo, entrada, saida, latencia, self.cfg.llm_model)
+
+
+class _NaoSuportado:
+    def gerar_json(self, sistema: str, pergunta: str, esquema: dict) -> RespostaLLM:
+        raise LLMIndisponivel(f"provedor não suportado: {ai_settings.llm_provider}")
+
+
+def get_llm() -> LLM:
+    if ai_settings.llm_provider.strip().lower() in ("", "gemini"):
+        return GeminiLLM()
+    return _NaoSuportado()

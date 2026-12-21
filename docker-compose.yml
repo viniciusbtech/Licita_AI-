@@ -12,24 +12,73 @@ services:
       - pgdata:/var/lib/postgresql/data
       - ./infra/db/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       timeout: 3s
       retries: 10
 
-  backend:
+  migrate:
     build: ./backend
-    env_file: .env
+    environment:
+      MIGRATION_DATABASE_URL: ${MIGRATION_DATABASE_URL:?defina MIGRATION_DATABASE_URL no .env}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?defina APP_DB_PASSWORD no .env}
+      READONLY_DB_PASSWORD: ${READONLY_DB_PASSWORD:?defina READONLY_DB_PASSWORD no .env}
     depends_on:
       db:
         condition: service_healthy
+    command: ["alembic", "upgrade", "head"]
+    restart: "no"
+
+  backend:
+    build: ./backend
+    env_file: .env
+    environment:
+      MIGRATION_DATABASE_URL: ""
+      POSTGRES_PASSWORD: ""
+      APP_DB_PASSWORD: ""
+      READONLY_DB_PASSWORD: ""
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     ports:
-      - "8000:8000"
+      - "${API_HOST_PORT:-8000}:8000"
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/health')"]
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/health/db', timeout=2)"]
       interval: 10s
       timeout: 3s
       retries: 5
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:${API_HOST_PORT:-8000}}
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${FRONTEND_HOST_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  seed:
+    profiles: [demo]
+    build: ./backend
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?defina DATABASE_URL no .env}
+      DATA_BASE: ${DATA_BASE:-2026-12-01}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    volumes:
+      - ./data/mock:/demo:ro
+    command: ["python", "-m", "app.etl.cli", "/demo/pregao_mock.csv", "/demo/dispensa_mock.csv", "/demo/inexigibilidade_mock.csv"]
+    restart: "no"
 
 volumes:
   pgdata:

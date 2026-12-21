@@ -10,6 +10,7 @@ from sqlalchemy import Connection, text
 
 from app.auth import admin_atual
 from app.config import settings
+from app.csvsafe import seguro_csv
 from app.db import get_conn
 from app.etl.loader import importar
 from app.etl.reader import ArquivoInvalido
@@ -24,12 +25,6 @@ COLUNAS_LOTE = ("id, origem, arquivo, status, iniciado_em, finalizado_em, linhas
 
 
 _ultima_sync = 0.0
-
-
-def _seguro_csv(valor: object) -> str:
-    """Evita injeção de fórmulas ao abrir o relatório no Excel/Sheets."""
-    s = "" if valor is None else str(valor)
-    return "'" + s if s[:1] in ("=", "+", "-", "@", "\t", "\r") else s
 
 
 @router.post("", status_code=201)
@@ -142,7 +137,7 @@ def erros(
         w = csv.writer(buf, delimiter=";")
         w.writerow(["linha", "campo", "mensagem", "valor_bruto"])
         for lin in linhas:
-            w.writerow([_seguro_csv(c) for c in lin])
+            w.writerow([seguro_csv(c) for c in lin])
         return Response(
             buf.getvalue().encode("utf-8-sig"), media_type="text/csv; charset=utf-8",
             headers={"Content-Disposition": f'attachment; filename="erros_lote_{lote_id}.csv"'},

@@ -15,6 +15,7 @@ dependencies = [
   "argon2-cffi>=23.1",
   "python-multipart>=0.0.9",
   "httpx>=0.27",
+  "sqlglot>=26",
 ]
 
 [project.optional-dependencies]
@@ -38,3 +39,12 @@ extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.File"]
 
 [tool.ruff.lint.per-file-ignores]
 "alembic/**" = ["E501", "I001"]
+
+[tool.coverage.run]
+source = ["app"]
+omit = ["app/cli_admin.py", "app/etl/cli.py"]  # utilitários de linha de comando
+
+[tool.coverage.report]
+fail_under = 70
+show_missing = true
+skip_covered = true

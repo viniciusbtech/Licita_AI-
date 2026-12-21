@@ -17,19 +17,47 @@ docker compose up -d --build
 curl localhost:8000/health
 curl localhost:8000/health/db
 ```
-API em http://localhost:8000 (docs em `/docs`). PostgreSQL com pgvector na porta 5433.
+Frontend em http://localhost:3000, API em http://localhost:8000 (docs em `/docs`) e PostgreSQL com pgvector na porta 5433. As migrações são executadas automaticamente antes de iniciar a API.
+
+Para aguardar os health checks, use `docker compose up -d --build --wait`. No PowerShell, copie o arquivo de ambiente com `Copy-Item .env.example .env` antes da primeira execução.
+
+Para uma instalação demonstrativa em um banco dedicado, habilite explicitamente o perfil `demo`:
+
+```bash
+docker compose --profile demo up -d --build
+docker compose logs seed
+```
+
+A carga usa somente os CSVs fictícios de `data/mock/`. Para repetir a carga sem duplicar processos, execute `docker compose run --rm seed`. A carga não faz parte da inicialização padrão.
+
+As portas externas são configuráveis por `POSTGRES_HOST_PORT`, `API_HOST_PORT` e `FRONTEND_HOST_PORT`. Se alterar a porta da API, ajuste `NEXT_PUBLIC_API_URL` antes de reconstruir o frontend. Se alterar a porta do frontend, ajuste também `CORS_ORIGINS`.
 
 ## Convenção de commits
 `tipo(escopo): descrição` — tipos: `feat`, `fix`, `docs`, `test`, `chore`, `refactor`, `ci`.
 
 ## Banco e importação
 ```bash
-docker compose exec backend alembic upgrade head            # cria tabelas, contas e a view v_processos
-docker compose cp data/mock backend:/tmp/mock
-docker compose exec backend python -m app.etl.cli /tmp/mock/*.csv   # importa; repetir não duplica
-docker compose exec backend sh -c "ruff check . && pytest --cov=app"
+docker compose run --rm migrate           # aplica migrações pendentes
+docker compose logs migrate              # verifica o resultado das migrações
 ```
 Contas: `licita_migrator` (migrações), `licita_app` (API) e `licita_readonly` (só `SELECT` em `v_processos`, usada pelo Text-to-SQL).
+
+## Integração contínua
+
+O workflow `.github/workflows/ci.yml` roda em pushes e pull requests. O backend usa Python 3.12, Ruff, Alembic e pytest com um PostgreSQL 16/pgvector isolado, além de publicar o XML de cobertura. O frontend usa Node.js 24, ESLint, TypeScript e Vitest. O pipeline também verifica o build das duas imagens Docker.
+
+As imagens finais executam como usuários sem privilégios de root e contêm apenas dependências de execução. Para testes locais do backend, instale `pip install -e '.[dev]'` em um ambiente virtual, a partir de `backend/`, e execute `ruff check .` e `pytest --cov=app --cov-report=term-missing` com `DATABASE_URL` e `JWT_SECRET` apontando para uma configuração de teste. Use um banco isolado, migrado com `alembic upgrade head`, usando as credenciais de migração próprias dele.
+
+## API pública (somente leitura)
+`GET /processos`, `/processos/{modalidade}/{número}`, `/processos/exportar.csv`, `/kpis`, `/graficos/*` e `/filtros`. Contrato completo em [docs/08-contrato-api.md](docs/08-contrato-api.md).
+
+## Assistente (Text-to-SQL)
+Defina `LLM_API_KEY` (Google AI Studio) no `.env` e rode `docker compose up -d --build`. Rota: `POST /chat`. As perguntas são enviadas ao Google.
+```bash
+docker compose exec backend python -m app.ai.evals.avaliar          # sem IA: validador, banco e respostas
+docker compose exec backend python -m app.ai.evals.avaliar --real   # chama o Gemini (consome cota)
+```
+Requer os dados de `data/mock` com `DATA_BASE=2026-12-01`.
 
 ## Administração (API)
 ```bash

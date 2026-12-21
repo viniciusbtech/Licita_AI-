@@ -2,3 +2,13 @@ __pycache__
 .pytest_cache
 .ruff_cache
 *.egg-info
+.venv
+venv
+.env
+.env.*
+.git
+.coverage
+htmlcov
+tests
+build
+dist

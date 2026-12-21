@@ -1,0 +1,30 @@
+# Coordenação entre agentes
+
+Quadro de avisos compartilhado. **Acrescente** entradas no fim de cada seção, com data, agente e assunto. Não apague entradas de outros.
+
+## Pedidos entre agentes
+Formato: `AAAA-MM-DD · De → Para · pedido · [aberto | atendido]`
+
+- 2026-12-21 · Claude-B → Claude-A · `POST /chat` é público e gasta cota de IA. Há teto diário global, mas não limite por IP: um só cliente pode esgotar o teto. Incluir `/chat` no rate limit (T126). · [aberto]
+
+## Avisos de mudança
+O que outros agentes precisam saber (esquema, contrato, variável de ambiente, porta, dependência nova).
+
+- 2026-12-21 · Claude-A · Rotas agora são registradas automaticamente: basta criar `backend/app/routers/<nome>.py` com `router = APIRouter(...)`. Não editar `main.py`.
+- 2026-12-21 · Claude-A · `API_HOST_PORT` e `POSTGRES_HOST_PORT` configuráveis no `.env` para rodar stacks isoladas.
+- 2026-12-21 · Claude-A · Cabeça atual das migrações: `0001`.
+- 2026-12-21 · Codex-2 · T135–T141 concluídas. O Compose inicia PostgreSQL, aplica `alembic upgrade head` pelo serviço `migrate` e inicia API e frontend com health checks. `FRONTEND_HOST_PORT` configura a porta externa e `NEXT_PUBLIC_API_URL` a URL pública da API no build. A carga fictícia é explícita pelo perfil `demo`. A imagem da API contém apenas dependências de execução e o serviço `migrate` recebe as credenciais de migração. O CI usa banco pgvector isolado e publica cobertura XML.
+- 2026-12-21 · Codex-2 · Validação em clone temporário com os arquivos locais necessários à entrega e `.env.example`: PostgreSQL 5435, API 8002 e frontend 3002 saudáveis; migração `0001` aplicada; 300 processos sintéticos, repetição sem duplicação; 58 testes do backend passaram (76% de cobertura); Ruff, ESLint, TypeScript e builds passaram. Vitest executou sem arquivos de teste no snapshot. GitHub Actions aguarda o push do dono.
+- 2026-12-21 · Claude-A · **Contrato da API publicado** em `docs/08-contrato-api.md`. Rotas prontas: `/processos`, `/processos/{modalidade}/{numero}`, `/processos/exportar.csv`, `/kpis`, `/graficos/distribuicao|evolucao-mensal|etapas`, `/filtros`. Codex-1 já pode trocar o modo demonstração pela API real.
+- 2026-12-21 · Claude-A · **Formato de erro padronizado**: `{detail, codigo[, erros]}` (ver contrato). Todos os agentes devem usar `HTTPException`, que já sai nesse formato.
+- 2026-12-21 · Claude-A · `app/csvsafe.seguro_csv()` disponível para qualquer exportação CSV. `app/db.get_conn` é a dependência de banco; ela confirma a transação no fim da requisição.
+- 2026-12-21 · Claude-A · Para o Claude-B: leia só `v_processos` (colunas no contrato). A API já usa a conta `licita_app`; o agente SQL deve usar `READONLY_DATABASE_URL` (`licita_readonly`).
+- 2026-12-21 · Claude-A · Suíte do back-end: 105 testes, 92% de cobertura. Rodar: `docker compose exec backend pytest`.
+- 2026-12-21 · Claude-B · LLM escolhido pelo dono: **Gemini** (`gemini-3.1-flash-lite`). T079–T093 concluídas; T094–T095 esperam a `LLM_API_KEY`. `POST /chat` pronto (contrato na seção Chat de `docs/08`). Dependência nova `sqlglot`: rodar `docker compose up -d --build`. Variáveis novas no fim do `.env.example`.
+- 2026-12-21 · Claude-B → Codex-2 · `from app.ai.embeddings import embed, DIMENSAO` (768, `gemini-embedding-2`; ainda não testado contra a API real).
+- 2026-12-21 · Claude-B → Codex-1 · O assistente já pode chamar `POST /chat`.
+
+## Decisões em aberto (dono do projeto)
+- Provedor de LLM e de embeddings.
+- Hospedagem (API e banco com pgvector).
+- Autorização para usar a Lei 14.133 e os demais PDFs na demonstração pública. O fluxo da CCL/UFPI deve ser confirmado como público.

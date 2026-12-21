@@ -8,7 +8,7 @@ Para testar a API, copie .env.example para .env.local e ajuste NEXT_PUBLIC_API_U
 
 Verifique com npm run typecheck e npm run build.
 
-As páginas possuem estrutura e estados reutilizáveis. Cards, gráficos, tabela, chat e operações administrativas serão implementados nas tasks específicas.
+A página inicial reúne indicadores, filtros, gráficos, tabela de processos e um assistente lateral recolhível. As rotas /processos e /assistente oferecem as visualizações dedicadas. No modo demonstrativo, os 300 registros são lidos de ../data/mock e os indicadores usam a data-base 01/12/2026. As consultas rápidas do assistente aplicam filtros localmente. As consultas livres com IA, a API de processos e as operações administrativas dependem da integração prevista nas tasks específicas.
 
 ## Idiomas
 

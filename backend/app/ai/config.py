@@ -1,0 +1,27 @@
+"""Configuração da IA por variáveis de ambiente (T079, T085)."""
+
+from pydantic import SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class AISettings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    llm_provider: str = "gemini"
+    llm_api_key: SecretStr = SecretStr("")
+    llm_model: str = "gemini-3.1-flash-lite"
+    llm_timeout_s: float = 20
+    llm_max_output_tokens: int = 2048
+    # Teto diário (ADR-002: o chat é público). Contado por processo da API.
+    llm_max_chamadas_dia: int = 200
+    llm_max_tokens_dia: int = 300_000
+
+    embed_model: str = "gemini-embedding-2"
+    embed_dim: int = 768
+
+    readonly_database_url: str = ""
+    chat_max_linhas: int = 100
+    chat_timeout_ms: int = 5000
+
+
+ai_settings = AISettings()

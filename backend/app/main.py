@@ -1,10 +1,14 @@
+import importlib
+import pkgutil
+
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
+from app import routers
 from app.config import settings
 from app.db import engine
-from app.routers import auth, importacoes
+from app.errors import registrar
 
 app = FastAPI(title="Licita_AI API", version="0.1.0")
 
@@ -15,8 +19,14 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type", "Accept-Language"],
 )
 
-app.include_router(auth.router)
-app.include_router(importacoes.router)
+registrar(app)
+
+# Registro automático: todo módulo em app/routers com um objeto `router` é incluído.
+# Assim, cada agente cria o seu arquivo sem editar este.
+for _mod in pkgutil.iter_modules(routers.__path__):
+    _router = getattr(importlib.import_module(f"app.routers.{_mod.name}"), "router", None)
+    if _router is not None:
+        app.include_router(_router)
 
 
 @app.get("/health")

@@ -1,11 +1,5 @@
-import { PublicPage } from "@/components/public-page";
-export default function Page() {
-  return (
-    <PublicPage
-      title="assistantTitle"
-      description="assistantDescription"
-      emptyTitle="assistantEmptyTitle"
-      emptyDescription="assistantEmptyDescription"
-    />
-  );
+import { ProcurementWorkspace } from "@/components/procurement-workspace";
+import { loadDemoProcurement } from "@/lib/demo-procurement";
+export default async function Page() {
+  return <ProcurementWorkspace {...await loadDemoProcurement()} view="assistant" />;
 }
