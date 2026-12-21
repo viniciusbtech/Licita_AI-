@@ -20,6 +20,8 @@ from app.routers.chat import get_embedder_consulta
 from app.routers.documentos import get_embedder
 from tests.pdfs import embedder_falso, fazer_pdf, vetor_falso
 
+pytestmark = pytest.mark.integration
+
 SENHA = "senha-de-teste-123"
 LEI = fazer_pdf([
     "Art. 74. E inexigivel a licitacao quando inviavel a competicao, em especial nos casos de "

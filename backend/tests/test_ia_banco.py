@@ -8,6 +8,8 @@ import pytest
 from app.ai.evals.avaliar import LLMReferencia, rodar
 from app.ai.executor import ConsultaDemorada, ConsultaFalhou, executar
 
+pytestmark = pytest.mark.integration
+
 
 @pytest.fixture(scope="module", autouse=True)
 def dataset():

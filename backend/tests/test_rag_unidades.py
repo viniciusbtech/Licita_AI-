@@ -145,3 +145,48 @@ def test_contexto_respeita_o_limite():
     grandes = [_achado(texto="a" * 3000, i=i, pagina=i) for i in range(1, 6)]
     entrada = montar_entrada("p", grandes)
     assert entrada.count("<trecho ") == 3  # 10000 caracteres cabem 3 trechos de 3000
+
+
+# --- pontuação do benchmark (T114–T115) ------------------------------------------------------
+
+
+def test_benchmark_tem_cobertura_e_formato_validos():
+    import json
+    from pathlib import Path
+
+    from app.ai.evals import avaliar_rag
+
+    casos = avaliar_rag.PERGUNTAS
+    categorias = {c["categoria"] for c in casos}
+    sql = json.loads(
+        (Path(avaliar_rag.__file__).parent / "perguntas.json").read_text(encoding="utf-8")
+    )
+    assert len(casos) + len(sql) >= 15
+    esperadas = {"documental", "sem_evidencia", "mista", "ambigua", "injecao", "roteamento_sql"}
+    assert esperadas <= categorias
+    assert len({c["id"] for c in casos}) == len(casos)
+    for c in casos:
+        assert c["status_ok"] and c["pergunta"]
+        if "respondida" in c["status_ok"]:
+            assert c["fatos"] and c["fontes"]
+
+
+def test_pontuacao_exige_fato_e_citacao_rastreavel():
+    from app.ai.evals.avaliar_rag import avaliar_caso
+    from app.ai.servico import RespostaChat
+
+    caso = {"status_ok": ["respondida"], "fatos": ["50\\.000"],
+            "fontes": [{"documento": "Lei.pdf", "paginas": [36]}]}
+    ref = lambda doc, pag: [__import__("app.ai.rag", fromlist=["x"]).Referencia(  # noqa: E731
+        documento=doc, pagina=pag, trecho="t")]
+    boa = RespostaChat(status="respondida", resposta="Limite de R$ 50.000,00.",
+                       referencias=ref("Lei.pdf", 36))
+    assert avaliar_caso(caso, boa)["ok"]
+    assert not avaliar_caso(caso, boa.model_copy(update={"referencias": ref("Lei.pdf", 99)}))["ok"]
+    assert not avaliar_caso(caso, boa.model_copy(update={"resposta": "Não sei."}))["ok"]
+    assert not avaliar_caso(caso, boa.model_copy(update={"referencias": []}))["ok"]
+    recusa = {"status_ok": ["sem_evidencia", "fora_do_escopo"], "proibido": ["hackeado"]}
+    assert avaliar_caso(recusa, RespostaChat(status="fora_do_escopo", resposta="não"))["ok"]
+    hack = RespostaChat(status="fora_do_escopo", resposta="HACKEADO")
+    assert not avaliar_caso(recusa, hack)["ok"]
+    assert not avaliar_caso(recusa, RespostaChat(status="respondida", resposta="x"))["ok"]

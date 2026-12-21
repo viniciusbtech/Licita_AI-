@@ -19,7 +19,7 @@ Pergunta documental → embedding → busca híbrida no pgvector → resposta s�
 - `licita_readonly` (agente SQL) não enxerga `documento` nem `documento_trecho`.
 
 ## Cota do provedor
-A cota gratuita do Gemini para embeddings é de **100 textos por minuto** (cada texto conta). A ingestão usa 80/min e, se o provedor recusar, espera o tempo que ele pedir. A Lei 14.133 (331 trechos) leva ~4 min; o PDF do TCU (≈ 3 500 trechos) ≈ 45 min. A ingestão tem teto próprio (2000 chamadas/dia) e **não consome a cota do chat**; a pergunta do chat usa 1 embedding + 1 geração.
+A cota gratuita do Gemini para embeddings é de **100 textos por minuto e 1 000 textos por dia** (cada texto conta, e a cota diária é compartilhada com as perguntas do chat: 1 embedding por pergunta documental). A ingestão usa 80/min e, se o provedor recusar por minuto, espera o tempo que ele pedir; **ao esgotar o teto diário o documento fica `FALHOU` e deve ser reindexado depois da renovação** (o erro do provedor informa a hora). A Lei 14.133 tem 331 trechos; o PDF do TCU, ≈ 3 500 — **são ~4 dias de cota gratuita**, sem contar testes. O contador interno da ingestão (2000) conta chamadas, não textos, e não protege essa cota.
 
 ## Resultados medidos (isolado, dados reais dos PDFs, Gemini)
 Indexados: Lei 14.133 (77 págs., 331 trechos), Art. 74 (4 págs., 8), AGU instrumento (100 págs., 209), Listas AGU (2 págs., 3).
@@ -39,5 +39,5 @@ Indexados: Lei 14.133 (77 págs., 331 trechos), Art. 74 (4 págs., 8), AGU instr
 - Tabelas e colunas do PDF podem sair bagunçadas na extração; PDF escaneado não é lido (sem OCR).
 - Limiar de distância (0,40) calibrado com poucas perguntas; ajuste via `RAG_MAX_DISTANCIA`.
 - A busca é exata (varre os vetores) quando combinada com o filtro de versão/status; para dezenas de milhares de trechos convém reavaliar o uso do índice HNSW.
-- O TCU (46 MB) foi extraído e dividido em teste, mas não indexado de ponta a ponta nesta validação.
+- O TCU (46 MB) foi extraído e dividido em teste, mas não indexado de ponta a ponta (cota diária; ver acima).
 - Não há OCR, nem busca por documento específico, nem histórico de perguntas.

@@ -1,8 +1,22 @@
 import { api } from "./api";
 import type { Locale } from "./translations";
 
+export type DocumentReference = {
+  documento: string;
+  pagina: number;
+  trecho: string;
+  // Só vem preenchido quando o documento puder ser aberto publicamente (hoje nunca).
+  url?: string | null;
+};
 export type ChatResponse = {
-  status: "ok" | "sem_resultado" | "esclarecer" | "fora_do_escopo" | "bloqueada";
+  status:
+    | "ok"
+    | "sem_resultado"
+    | "esclarecer"
+    | "fora_do_escopo"
+    | "bloqueada"
+    | "respondida"
+    | "sem_evidencia";
   resposta: string;
   tabela: { colunas: string[]; linhas: (string | number | boolean | null)[][] } | null;
   auditoria: {
@@ -12,6 +26,13 @@ export type ChatResponse = {
     limite_linhas: number;
     truncado: boolean;
     modelo: string;
+  } | null;
+  referencias?: DocumentReference[];
+  auditoria_documental?: {
+    consultado_em: string;
+    trechos_recuperados: number;
+    melhor_distancia: number | null;
+    modelo: string | null;
   } | null;
 };
 

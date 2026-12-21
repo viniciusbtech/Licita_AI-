@@ -48,6 +48,8 @@ O workflow `.github/workflows/ci.yml` roda em pushes e pull requests. O backend 
 
 As imagens finais executam como usuários sem privilégios de root e contêm apenas dependências de execução. Para testes locais do backend, instale `pip install -e '.[dev]'` em um ambiente virtual, a partir de `backend/`, e execute `ruff check .` e `pytest --cov=app --cov-report=term-missing` com `DATABASE_URL` e `JWT_SECRET` apontando para uma configuração de teste. Use um banco isolado, migrado com `alembic upgrade head`, usando as credenciais de migração próprias dele.
 
+Para executar a suíte sem PostgreSQL e sem serviços externos, use `pytest -m "not integration"` a partir de `backend/`. Ela inclui ETL, regras de negócio, autorização, validador SQL e testes com dependências simuladas. Os casos que requerem PostgreSQL/pgvector usam o marcador `integration` e podem ser selecionados com `pytest -m integration` no banco isolado.
+
 ## API pública (somente leitura)
 `GET /processos`, `/processos/{modalidade}/{número}`, `/processos/exportar.csv`, `/kpis`, `/graficos/*` e `/filtros`. Contrato completo em [docs/08-contrato-api.md](docs/08-contrato-api.md).
 
@@ -60,7 +62,7 @@ docker compose exec backend python -m app.ai.evals.avaliar --real   # chama o Ge
 Requer os dados de `data/mock` com `DATA_BASE=2026-12-01`.
 
 ## Documentos do assistente (RAG)
-Rota pública: `POST /chat/documentos`. Os PDFs ficam em `data/documents/` (fora do Git); `manifesto.json` lista os autorizados (`publico: true`). O Administrador também envia PDFs por `POST /admin/documentos` (ver contrato).
+Rota pública: `POST /chat` (roteia dados × documentos) e `POST /chat/documentos` (só documentos). Tela admin: `/admin/documentos`. Os PDFs ficam em `data/documents/` (fora do Git); `manifesto.json` lista os autorizados (`publico: true`). O Administrador também envia PDFs por `POST /admin/documentos` (ver contrato).
 ```bash
 docker compose cp data/documents/. backend:/tmp/docs/
 docker compose exec backend python -m app.rag.cli /tmp/docs     # indexa os autorizados

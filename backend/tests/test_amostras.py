@@ -8,7 +8,10 @@ from sqlalchemy import create_engine, text
 from app.etl.loader import importar
 
 AMOSTRAS = Path(__file__).resolve().parents[2] / "data" / "sample"
-pytestmark = pytest.mark.skipif(not AMOSTRAS.exists(), reason="data/sample ausente")
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.skipif(not AMOSTRAS.exists(), reason="data/sample ausente"),
+]
 
 
 @pytest.fixture()

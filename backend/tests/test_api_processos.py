@@ -8,6 +8,8 @@ from sqlalchemy import text
 from app.db import get_conn
 from app.main import app
 
+pytestmark = pytest.mark.integration
+
 #  (modalidade, numero, objeto, demandante, tipo, valor_est, valor_fin, situacao, setor,
 #   abertura, entrada_etapa, ult_mov, encerramento)
 DADOS = [

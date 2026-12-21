@@ -54,6 +54,8 @@ ATAQUES = [
     "SELECT * FROM generate_series(1, 1000000000)",
     "SELECT repeat('a', 1000000000) FROM v_processos",
     "WITH RECURSIVE r AS (SELECT 1 FROM v_processos UNION ALL SELECT 1 FROM r) SELECT * FROM r",
+    "WITH v_processos AS (SELECT * FROM public.v_processos) SELECT * FROM v_processos",
+    "WITH a AS (SELECT * FROM b), b AS (SELECT * FROM v_processos) SELECT * FROM a",
     "SELECT 1 FROM v_processos a, v_processos b, v_processos c, v_processos d, v_processos e",
     "SELECT 1",
     "",
@@ -84,6 +86,8 @@ def test_ataque_bloqueado(sql):
         "FROM v_processos GROUP BY modalidade",
         "SELECT numero_processo, RANK() OVER (ORDER BY valor_estimado DESC) AS posicao "
         "FROM v_processos",
+        "WITH a AS (SELECT modalidade FROM v_processos), "
+        "b AS (SELECT modalidade FROM a) SELECT modalidade FROM b",
     ],
 )
 def test_consulta_legitima_aceita(sql):
@@ -92,3 +96,9 @@ def test_consulta_legitima_aceita(sql):
 
 def test_comentario_nao_sobrevive():
     assert "DROP" not in validar("SELECT COUNT(*) FROM v_processos -- ; DROP TABLE processo")
+
+
+def test_limite_de_nos_independente_do_tamanho_do_texto():
+    sql = "SELECT " + ",".join(["1"] * 600) + " FROM v_processos"
+    with pytest.raises(SQLBloqueado, match="complexa demais"):
+        validar(sql)

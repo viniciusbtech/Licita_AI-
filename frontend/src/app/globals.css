@@ -1283,6 +1283,10 @@ input[aria-invalid="true"] {
 .import-empty,
 .import-progress {
   padding: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   text-align: center;
   color: var(--muted);
 }
@@ -1375,4 +1379,45 @@ input[aria-invalid="true"] {
   margin: 8px 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.assistant-refs ul {
+  margin: 0.5rem 0 0.25rem;
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 0.6rem;
+}
+.assistant-refs blockquote {
+  margin: 0.25rem 0 0;
+  padding-left: 0.6rem;
+  border-left: 3px solid var(--border, #cbd5e1);
+  color: var(--muted, #475569);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+.assistant-noevidence {
+  margin: 0.4rem 0 0;
+  font-size: 0.85rem;
+  color: var(--muted, #475569);
+}
+.doc-message {
+  display: block;
+  margin-top: 0.2rem;
+  color: var(--muted, #475569);
+  white-space: normal;
+}
+.doc-actions {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+.import-note {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--muted, #475569);
+}
+.button.danger {
+  background: var(--danger);
+  color: #fff;
+  border-color: var(--danger);
 }

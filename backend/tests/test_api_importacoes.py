@@ -5,6 +5,8 @@ import pytest
 
 from app.config import settings
 
+pytestmark = pytest.mark.integration
+
 CSV = (
     "modalidade;numero_processo;objeto;demandante;tipo;data_abertura;situacao;setor_atual\n"
     "Pregão;API-1/2026;Objeto;U;BENS;2026-01-10;PGF;PGF\n"

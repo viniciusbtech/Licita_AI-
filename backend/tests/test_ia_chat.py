@@ -2,14 +2,17 @@
 
 from datetime import date
 from decimal import Decimal
+from unittest.mock import Mock
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import Connection
 
 from app.ai import respostas
 from app.ai.executor import ConsultaDemorada, Resultado
 from app.ai.llm import LimiteExcedido, LLMIndisponivel, RespostaLLM, get_llm
 from app.ai.servico import responder
+from app.db import get_conn
 from app.main import app
 
 
@@ -80,8 +83,13 @@ def test_consulta_demorada():
 
 @pytest.fixture()
 def api():
-    yield TestClient(app)
-    app.dependency_overrides.clear()
+    conn = Mock(spec=Connection)
+    conn.execute.side_effect = AssertionError("não deveria consultar o banco")
+    app.dependency_overrides[get_conn] = lambda: conn
+    try:
+        yield TestClient(app)
+    finally:
+        app.dependency_overrides.clear()
 
 
 def test_endpoint_publico(api):

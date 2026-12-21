@@ -1,13 +1,4 @@
-import { PageHeading, StatePanel } from "@/components/ui";
+import { DocumentsWorkspace } from "@/components/documents-workspace";
 export default function Page() {
-  return (
-    <>
-      <PageHeading
-        eyebrow="administration"
-        title="documentsTitle"
-        description="documentsDescription"
-      />
-      <StatePanel state="empty" title="featureEmptyTitle" description="featureEmptyDescription" />
-    </>
-  );
+  return <DocumentsWorkspace />;
 }

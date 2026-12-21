@@ -152,6 +152,10 @@ Validação inclui a lista de campos (sem ecoar o valor enviado):
 | `esclarecer` | não | não | Pergunta ambígua; `resposta` é a pergunta de volta |
 | `fora_do_escopo` | não | não | Não se responde com os dados de processos |
 | `bloqueada` | não | não | Consulta recusada ou cancelada por tempo |
+| `respondida` | não | não (`auditoria_documental`) | Pergunta **documental**: o assistente encaminhou ao RAG e há resposta com `referencias` |
+| `sem_evidencia` | não | não (`auditoria_documental`) | Pergunta documental sem base nos PDFs cadastrados |
+
+**Roteamento (`POST /chat`)**: o modelo classifica a pergunta em dados (SQL), documental (RAG), ambígua, mista ou fora do escopo. Pergunta **mista** (dados + documentos na mesma frase) não é respondida pela metade: devolve `esclarecer` pedindo duas perguntas. Nas respostas documentais, `referencias` (`[{documento, pagina, trecho, url?}]`, `url` ausente enquanto os PDFs não forem públicos) e `auditoria_documental` ficam preenchidos; nas demais, `referencias` é `[]`.
 
 `colunas` são apelidos escolhidos a cada consulta (não são fixos). Em `linhas`, valores são números, datas `AAAA-MM-DD`, ausentes `null`. `resposta` é texto puro (não renderizar como HTML).
 

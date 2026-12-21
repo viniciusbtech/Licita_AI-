@@ -126,7 +126,8 @@ export function LiveAssistant({ onClose, full = false }: { onClose?: () => void;
 
 function Answer({ answer }: { answer: ChatResponse }) {
   const { t, locale } = useLanguage();
-  const { tabela, auditoria } = answer;
+  const { tabela, auditoria, auditoria_documental: docAudit } = answer;
+  const references = answer.referencias ?? [];
   // Um único número já está no texto; a tabela só ajuda quando há mais que isso.
   const showTable = tabela && (tabela.linhas.length > 1 || tabela.colunas.length > 1);
   return (
@@ -153,6 +154,43 @@ function Answer({ answer }: { answer: ChatResponse }) {
             </tbody>
           </table>
         </div>
+      )}
+      {answer.status === "sem_evidencia" && (
+        <p className="assistant-noevidence">{t("noEvidenceHint")}</p>
+      )}
+      {references.length > 0 && (
+        <details className="assistant-source assistant-refs" open>
+          <summary>
+            {t("sources")} ({references.length})
+          </summary>
+          <ul>
+            {references.map((ref) => (
+              <li key={`${ref.documento}-${ref.pagina}`}>
+                <strong>
+                  {ref.url ? (
+                    <a href={ref.url} target="_blank" rel="noopener noreferrer">
+                      {ref.documento}
+                    </a>
+                  ) : (
+                    ref.documento
+                  )}
+                </strong>{" "}
+                · {t("pageLabel")} {ref.pagina}
+                <blockquote>{ref.trecho}</blockquote>
+              </li>
+            ))}
+          </ul>
+          {docAudit && (
+            <small>
+              {docAudit.modelo ?? "—"} ·{" "}
+              {new Intl.DateTimeFormat(locale, {
+                dateStyle: "short",
+                timeStyle: "short",
+                timeZone: "America/Sao_Paulo",
+              }).format(new Date(docAudit.consultado_em))}
+            </small>
+          )}
+        </details>
       )}
       {auditoria && (
         <details className="assistant-source">

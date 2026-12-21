@@ -1,7 +1,11 @@
 import os
 import uuid
+from datetime import date, datetime
+from decimal import Decimal
+from io import BytesIO
 
 import pytest
+from openpyxl import Workbook
 from sqlalchemy import create_engine, text
 
 from app.etl.loader import importar
@@ -50,6 +54,65 @@ def test_validar_linha_erros():
     assert erros[0][1] == "valor negativo"
 
 
+@pytest.mark.parametrize("encoding", ["utf-8-sig", "cp1252"])
+def test_reader_csv_codificacoes(encoding):
+    conteudo = f"{CAB}\n{OK}\n".encode(encoding)
+    registro, erros = validar_linha(ler_arquivo("a.csv", conteudo)[0])
+    assert erros == []
+    assert registro["modalidade"] == "Pregão"
+    assert registro["valor_estimado"] == Decimal("1000.00")
+
+
+def test_reader_xlsx_com_datas_e_valores_nativos():
+    wb = Workbook()
+    aba = wb.active
+    aba.append(CAB.split(";") + ["valor_final", "natureza_dados"])
+    aba.append(["Dispensa", "D-1", "Objeto", "Unidade A", "Serviços",
+                datetime(2026, 1, 10), "PGF", "PGF", 1250.75, 0, "SINTÉTICO"])
+    aba.append([None] * 11)
+    buffer = BytesIO()
+    wb.save(buffer)
+    wb.close()
+
+    linhas = ler_arquivo("a.XLSX", buffer.getvalue())
+    assert len(linhas) == 1
+    registro, erros = validar_linha(linhas[0])
+    assert erros == []
+    assert registro["data_abertura"] == date(2026, 1, 10)
+    assert registro["valor_estimado"] == Decimal("1250.75")
+    assert registro["valor_final"] == Decimal("0.00")
+    assert registro["tipo"] == "SERVIÇOS"
+    assert registro["natureza_dados"] == "SINTÉTICO"
+
+
+def test_validar_linha_preserva_ausencias_e_situacao_desconhecida():
+    base = dict(zip(CAB.split(";"), OK.split(";"), strict=True))
+    registro, erros = validar_linha({**base, "valor_estimado": "", "situacao": "nova etapa"})
+    assert erros == []
+    assert registro["situacao"] == "NOVA ETAPA"
+    assert registro["natureza_dados"] == "REAL"
+    for campo in ("valor_estimado", "valor_final", "data_publicacao", "data_entrada_etapa",
+                  "data_ultima_movimentacao", "data_encerramento"):
+        assert registro[campo] is None
+
+
+def test_validar_linha_acumula_erros_de_consistencia():
+    base = dict(zip(CAB.split(";"), OK.split(";"), strict=True))
+    registro, erros = validar_linha({
+        **base,
+        "modalidade": "inválida",
+        "tipo": "inválido",
+        "valor_final": "-1",
+        "data_ultima_movimentacao": "09/01/2026",
+        "data_encerramento": "09/01/2026",
+    })
+    assert registro is None
+    assert {campo for campo, _, _ in erros} == {
+        "modalidade", "tipo", "valor_final", "data_ultima_movimentacao", "data_encerramento",
+    }
+    assert ("data_encerramento", "anterior à data de abertura", "2026-01-09") in erros
+
+
 @pytest.fixture()
 def conn():
     engine = create_engine(os.environ["DATABASE_URL"])
@@ -64,6 +127,7 @@ def _n(conn):
     return conn.execute(text("SELECT count(*) FROM processo")).scalar_one()
 
 
+@pytest.mark.integration
 def test_importacao_repetida_nao_duplica(conn):
     dados = csv(OK, OK.replace("T-1", "T-2"))
     r1 = importar(conn, "a.csv", dados, "CSV")
@@ -73,6 +137,7 @@ def test_importacao_repetida_nao_duplica(conn):
     assert _n(conn) == 2
 
 
+@pytest.mark.integration
 def test_atualizacao_de_processo_existente(conn):
     importar(conn, "a.csv", csv(OK), "CSV")
     r = importar(conn, "a.csv", csv(OK.replace("PGF;PGF", "EDITAL;CCL")), "CSV")
@@ -81,6 +146,7 @@ def test_atualizacao_de_processo_existente(conn):
     assert sit == "EDITAL"
 
 
+@pytest.mark.integration
 def test_erro_parcial_preserva_linhas_validas(conn):
     ruim = OK.replace("T-1", "T-9").replace("2026-01-10", "31/02/2026")
     r = importar(conn, "a.csv", csv(OK, ruim), "CSV")
@@ -90,6 +156,7 @@ def test_erro_parcial_preserva_linhas_validas(conn):
     assert tuple(erro) == (3, "data_abertura")
 
 
+@pytest.mark.integration
 def test_arquivo_vazio_registra_lote_falho(conn):
     with pytest.raises(ArquivoInvalido):
         importar(conn, f"{uuid.uuid4().hex}.csv", b"", "CSV")

@@ -63,16 +63,19 @@ def sync(client, auth):
     return client.post("/admin/importacoes/sincronizar", headers=auth)
 
 
+@pytest.mark.integration
 def test_sync_exige_admin(client, config):
     assert client.post("/admin/importacoes/sincronizar").status_code == 401
 
 
+@pytest.mark.integration
 def test_sync_nao_configurada(client, auth, monkeypatch):
     monkeypatch.setattr(settings, "sheets_id", "")
     assert sync(client, auth).status_code == 503
 
 
 @pytest.mark.skipif(not AMOSTRA.exists(), reason="data/sample ausente")
+@pytest.mark.integration
 def test_sync_importa_cada_aba_e_e_idempotente(client, auth, config, monkeypatch):
     monkeypatch.setattr(importacoes, "baixar_aba", lambda *a, **k: AMOSTRA.read_bytes())
     r = sync(client, auth)
@@ -87,6 +90,7 @@ def test_sync_importa_cada_aba_e_e_idempotente(client, auth, config, monkeypatch
 
 
 @pytest.mark.skipif(not AMOSTRA.exists(), reason="data/sample ausente")
+@pytest.mark.integration
 def test_sync_falha_parcial(client, auth, config, monkeypatch):
     def fonte(sid, gid, limite):
         if gid == "2":
@@ -100,6 +104,7 @@ def test_sync_falha_parcial(client, auth, config, monkeypatch):
     assert status == {"1": "CONCLUIDO", "2": "FALHOU", "3": "CONCLUIDO"}
 
 
+@pytest.mark.integration
 def test_sync_todas_falham(client, auth, config, monkeypatch):
     def fonte(sid, gid, limite):
         raise ErroFonte("não está pública")
@@ -109,6 +114,7 @@ def test_sync_todas_falham(client, auth, config, monkeypatch):
     assert r.status_code == 502 and len(r.json()["abas"]) == 3
 
 
+@pytest.mark.integration
 def test_sync_respeita_intervalo(client, auth, config, monkeypatch):
     monkeypatch.setattr(importacoes, "baixar_aba", lambda *a, **k: b"")
     monkeypatch.setattr(settings, "sync_intervalo_s", 60)

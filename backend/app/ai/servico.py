@@ -10,17 +10,18 @@ from zoneinfo import ZoneInfo
 from pydantic import BaseModel
 
 from app.ai import respostas
-from app.ai.rag import AuditoriaRag, Referencia
 from app.ai.config import ai_settings
 from app.ai.contexto import ESQUEMA_RESPOSTA, VIEW, prompt_sistema
 from app.ai.executor import ConsultaDemorada, ConsultaFalhou, Resultado, executar
 from app.ai.llm import LLM, RespostaLLM
+from app.ai.rag import AuditoriaRag, Referencia
 from app.ai.validador import SQLBloqueado, validar
 
 log = logging.getLogger("licita.ia")
 
 Status = Literal[
-    "ok", "sem_resultado", "esclarecer", "fora_do_escopo", "bloqueada", "respondida", "sem_evidencia"
+    "ok", "sem_resultado", "esclarecer", "fora_do_escopo", "bloqueada",
+    "respondida", "sem_evidencia",
 ]
 
 
