@@ -1,0 +1,41 @@
+# Segredos e ambiente
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials*.json
+service-account*.json
+
+# Dados reais e documentos grandes (ver data/documents/README.md)
+data/real/
+data/private/
+data/documents/*.pdf
+!data/documents/README.md
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# Node
+node_modules/
+.next/
+out/
+coverage/
+playwright-report/
+test-results/
+
+# Docker / SO / IDE
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
