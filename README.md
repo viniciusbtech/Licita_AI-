@@ -21,3 +21,12 @@ API em http://localhost:8000 (docs em `/docs`). PostgreSQL com pgvector na porta
 
 ## Convenção de commits
 `tipo(escopo): descrição` — tipos: `feat`, `fix`, `docs`, `test`, `chore`, `refactor`, `ci`.
+
+## Banco e importação
+```bash
+docker compose exec backend alembic upgrade head            # cria tabelas, contas e a view v_processos
+docker compose cp data/mock backend:/tmp/mock
+docker compose exec backend python -m app.etl.cli /tmp/mock/*.csv   # importa; repetir não duplica
+docker compose exec backend sh -c "ruff check . && pytest --cov=app"
+```
+Contas: `licita_migrator` (migrações), `licita_app` (API) e `licita_readonly` (só `SELECT` em `v_processos`, usada pelo Text-to-SQL).

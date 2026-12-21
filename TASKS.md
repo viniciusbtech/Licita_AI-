@@ -38,14 +38,14 @@ As seis semanas são uma referência, não um prazo garantido. Priorize o MVP fu
 ### 1.2 — Repositório e ambiente
 
 - [ ] **T010** — Criar repositório GitHub e fazer o primeiro commit.
-- [ ] **T011** — Criar estrutura de diretórios `frontend/`, `backend/`, `infra/`, `docs/` e `data/sample/`.
-- [ ] **T012** — Versionar README, TASKS, licença apropriada, `.gitignore` e convenções de commits.
-- [ ] **T013** — Configurar ambiente Python, dependências do FastAPI, Pydantic, ORM e migrações.
+- [x] **T011** — Criar estrutura de diretórios `frontend/`, `backend/`, `infra/`, `docs/` e `data/sample/`.
+- [x] **T012** — Versionar README, TASKS, licença apropriada, `.gitignore` e convenções de commits.
+- [x] **T013** — Configurar ambiente Python, dependências do FastAPI, Pydantic, ORM e migrações.
 - [ ] **T014** — Inicializar Next.js com TypeScript, Tailwind CSS e biblioteca de gráficos.
 - [ ] **T015** — Configurar Ruff, ESLint, formatação e scripts de teste.
-- [ ] **T016** — Criar `.env.example` e excluir segredos e dados privados do Git.
-- [ ] **T017** — Subir PostgreSQL com extensão pgvector em ambiente local via Docker Compose.
-- [ ] **T018** — Criar endpoints de health check da API e testar a conexão com o banco.
+- [x] **T016** — Criar `.env.example` e excluir segredos e dados privados do Git.
+- [x] **T017** — Subir PostgreSQL com extensão pgvector em ambiente local via Docker Compose.
+- [x] **T018** — Criar endpoints de health check da API e testar a conexão com o banco.
 
 **Critério de conclusão:** repositório organizado, aplicações iniciando localmente, banco acessível e documentação inicial versionada.
 
@@ -55,32 +55,32 @@ As seis semanas são uma referência, não um prazo garantido. Priorize o MVP fu
 
 ### 2.1 — Modelagem e persistência
 
-- [ ] **T019** — Definir dicionário de dados, tipos, campos obrigatórios e valores permitidos.
-- [ ] **T020** — Modelar processos: número, modalidade, objeto, demandante, datas, valor, tipo BENS/SERVIÇOS e situação.
-- [ ] **T021** — Modelar usuários, perfis, lotes de importação, erros e documentos.
-- [ ] **T022** — Definir chave única de cada processo (ex.: modalidade + número, se validado).
-- [ ] **T023** — Criar migrações, restrições, chaves estrangeiras e índices para filtros.
-- [ ] **T024** — Criar uma conta de banco de aplicação distinta da conta de migração.
-- [ ] **T025** — Criar views analíticas com as colunas autorizadas para consultas e um usuário SQL somente leitura.
-- [ ] **T026** — Testar migrações em um banco vazio e documentar como reconstruí-lo.
+- [x] **T019** — Definir dicionário de dados, tipos, campos obrigatórios e valores permitidos.
+- [x] **T020** — Modelar processos: número, modalidade, objeto, demandante, datas, valor, tipo BENS/SERVIÇOS e situação.
+- [x] **T021** — Modelar usuários, perfis, lotes de importação, erros e documentos.
+- [x] **T022** — Definir chave única de cada processo (ex.: modalidade + número, se validado).
+- [x] **T023** — Criar migrações, restrições, chaves estrangeiras e índices para filtros.
+- [x] **T024** — Criar uma conta de banco de aplicação distinta da conta de migração.
+- [x] **T025** — Criar views analíticas com as colunas autorizadas para consultas e um usuário SQL somente leitura.
+- [x] **T026** — Testar migrações em um banco vazio e documentar como reconstruí-lo.
 - [ ] **T027** — Criar `seed.py` reproduzível com processos fictícios nas três modalidades, diferentes situações, datas, valores e unidades.
 - [ ] **T028** — Gerar arquivos de exemplo CSV e XLSX com dados válidos e inválidos, sem informações reais sensíveis.
 
 ### 2.2 — ETL e importação
 
-- [ ] **T029** — Implementar leitura de CSV (delimitadores e codificação) e XLSX.
-- [ ] **T030** — Mapear aliases de colunas e validar cabeçalhos obrigatórios.
-- [ ] **T031** — Normalizar caixa, espaços, modalidades, situações e unidades demandantes.
-- [ ] **T032** — Converter valores monetários brasileiros usando representação decimal precisa.
-- [ ] **T033** — Converter datas e timestamps, diferenciando datas civis de horários; usar America/Sao_Paulo nas operações aplicáveis.
-- [ ] **T034** — Validar campos obrigatórios, tipos, datas impossíveis e situações desconhecidas.
-- [ ] **T035** — Implementar inclusão/atualização idempotente por chave única, sem gerar duplicatas.
-- [ ] **T036** — Registrar lote, usuário, quantidade inserida, atualizada, ignorada e com erro.
+- [x] **T029** — Implementar leitura de CSV (delimitadores e codificação) e XLSX.
+- [x] **T030** — Mapear aliases de colunas e validar cabeçalhos obrigatórios.
+- [x] **T031** — Normalizar caixa, espaços, modalidades, situações e unidades demandantes.
+- [x] **T032** — Converter valores monetários brasileiros usando representação decimal precisa.
+- [x] **T033** — Converter datas e timestamps, diferenciando datas civis de horários; usar America/Sao_Paulo nas operações aplicáveis.
+- [x] **T034** — Validar campos obrigatórios, tipos, datas impossíveis e situações desconhecidas.
+- [x] **T035** — Implementar inclusão/atualização idempotente por chave única, sem gerar duplicatas.
+- [x] **T036** — Registrar lote, usuário, quantidade inserida, atualizada, ignorada e com erro.
 - [ ] **T037** — Isolar linhas inválidas e disponibilizar relatório de erros sem perder as linhas válidas.
 - [ ] **T038** — Criar endpoint de upload com limites de arquivo e tipos aceitos.
 - [ ] **T039** — Implementar consulta ao histórico e detalhes das importações.
 - [ ] **T040** — Implementar sincronização manual com Google Sheets usando credenciais de menor privilégio e o mesmo pipeline ETL.
-- [ ] **T041** — Testar importação repetida, arquivo vazio, colunas ausentes, erros parciais e atualização de processos.
+- [x] **T041** — Testar importação repetida, arquivo vazio, colunas ausentes, erros parciais e atualização de processos.
 
 **Critério de conclusão:** uma planilha sintética pode ser importada duas vezes sem duplicação; erros são registrados; os dados corretos aparecem no banco.
 

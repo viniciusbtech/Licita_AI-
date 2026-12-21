@@ -10,6 +10,7 @@ dependencies = [
   "sqlalchemy>=2.0",
   "psycopg[binary]>=3.2",
   "alembic>=1.13",
+  "openpyxl>=3.1",
 ]
 
 [project.optional-dependencies]
@@ -27,3 +28,6 @@ select = ["E", "F", "I", "B", "UP"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff.lint.per-file-ignores]
+"alembic/**" = ["E501", "I001"]
