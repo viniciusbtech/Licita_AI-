@@ -39,3 +39,7 @@ test-results/
 Thumbs.db
 .vscode/
 .idea/
+
+# Planejamento interno (não versionar)
+TASKS.md
+requisistosdoProjetos_prad.md

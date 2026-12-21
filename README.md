@@ -30,3 +30,18 @@ docker compose exec backend python -m app.etl.cli /tmp/mock/*.csv   # importa; r
 docker compose exec backend sh -c "ruff check . && pytest --cov=app"
 ```
 Contas: `licita_migrator` (migrações), `licita_app` (API) e `licita_readonly` (só `SELECT` em `v_processos`, usada pelo Text-to-SQL).
+
+## Administração (API)
+```bash
+# criar o Administrador (senha com 12+ caracteres)
+docker compose exec -e ADMIN_EMAIL=voce@exemplo.com -e ADMIN_PASSWORD='sua-senha-longa' backend python -m app.cli_admin
+```
+| Rota | Descrição |
+| --- | --- |
+| `POST /auth/login` · `GET /auth/me` | Login do Administrador (JWT) |
+| `POST /admin/importacoes` | Upload `.csv`/`.xlsx` (máx. `UPLOAD_MAX_MB`) |
+| `POST /admin/importacoes/sincronizar` | Importa as abas da planilha pública do Google Sheets (`SHEETS_ID`, `SHEETS_GIDS`); um lote por aba; intervalo mínimo `SYNC_INTERVALO_S` |
+| `GET /admin/importacoes` · `/{id}` | Histórico e detalhes |
+| `GET /admin/importacoes/{id}/erros` | Erros por linha (`?formato=csv` para baixar) |
+
+Documentação interativa em `/docs`.

@@ -1,0 +1,7 @@
+modalidade;numero_processo;objeto;demandante;tipo;data_abertura;situacao;setor_atual;valor_estimado;data_ultima_movimentacao;data_encerramento;natureza_dados
+Pregão;AMOSTRA-PE-001/2026;Computadores - fictício;Unidade A;BENS;2026-03-02;PGF;PGF;R$ 1.250.000,00;2026-11-10;;SINTÉTICO
+pregao;AMOSTRA-PE-002/2026;Licenciamento - fictício;UNIDADE B;servicos;02/04/2026;EDITAL;CCL;980.500,50;20/11/2026;;SINTÉTICO
+Dispensa;AMOSTRA-DI-001/2026;Material de escritório - fictício;Unidade C;BENS;2026-05-15;CONCLUÍDO;ENCERRADO;8500.00;2026-06-20;2026-06-20;SINTÉTICO
+Dispensa;AMOSTRA-DI-002/2026;Apoio técnico - fictício;Unidade A;SERVIÇOS;2026-08-01;ARQUIVADO PELO DEMANDANTE;ENCERRADO;R$ 4.300,00;2026-08-10;2026-08-10;SINTÉTICO
+Inexigibilidade;AMOSTRA-IN-001/2026;Capacitação - fictício;Unidade D;SERVIÇOS;2026-02-10;PESQUISA DE PREÇOS;CCL;15000;2026-10-01;;SINTÉTICO
+Pregão;AMOSTRA-PE-003/2026;Mobiliário - fictício;Unidade E;BENS;2026-01-20;DESERTO;ENCERRADO;320.000,00;2026-04-02;2026-04-02;SINTÉTICO
