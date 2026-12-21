@@ -9,9 +9,10 @@ class AISettings(BaseSettings):
 
     llm_provider: str = "gemini"
     llm_api_key: SecretStr = SecretStr("")
-    llm_model: str = "gemini-3.1-flash-lite"
+    llm_model: str = "gemini-3.5-flash-lite"
     llm_timeout_s: float = 20
     llm_max_output_tokens: int = 2048
+    llm_temperature: float = 0.0  # respostas repetíveis; o modelo pode variar mesmo assim
     # Teto diário (ADR-002: o chat é público). Contado por processo da API.
     llm_max_chamadas_dia: int = 200
     llm_max_tokens_dia: int = 300_000

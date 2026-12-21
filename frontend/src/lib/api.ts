@@ -1,7 +1,8 @@
 import { messages, type MessageKey } from "./translations";
 
+// Só por pedido explícito: por padrão o front usa a API real, inclusive com `npm run dev`.
 export const demoMode =
-  process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_DEMO_MODE !== "false";
+  process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_DEMO_MODE === "true";
 const base = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(/\/$/, "");
 export class ApiError extends Error {
   constructor(

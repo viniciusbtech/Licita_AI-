@@ -102,3 +102,41 @@ def test_endpoint_erros(api, erro, codigo):
 def test_endpoint_entrada_invalida(api, corpo):
     app.dependency_overrides[get_llm] = lambda: Falso({})
     assert api.post("/chat", json=corpo).status_code == 422
+
+
+# --- roteamento SQL × documentos (T107–T108) ---------------------------------------------
+
+
+def _doc_falso(pergunta):
+    from app.ai.servico import RespostaChat
+
+    return RespostaChat(status="respondida", resposta=f"doc:{pergunta}")
+
+
+def test_pergunta_documental_vai_para_o_rag():
+    llm = Falso({"tipo": "documental", "sql": "", "titulo": "", "mensagem": ""})
+    r = responder("o que diz a lei?", llm, _nao_executar, documental=_doc_falso)
+    assert r.status == "respondida" and r.resposta == "doc:o que diz a lei?"
+
+
+def test_documental_sem_rag_configurado_e_recusada():
+    llm = Falso({"tipo": "documental", "sql": "", "titulo": "", "mensagem": ""})
+    r = responder("o que diz a lei?", llm, _nao_executar)
+    assert r.status == "fora_do_escopo"
+
+
+def test_pergunta_mista_pede_para_separar_sem_responder_metade():
+    texto = "Faça duas perguntas: quantas dispensas existem e qual o limite legal."
+    llm = Falso({"tipo": "mista", "sql": "SELECT COUNT(*) FROM v_processos", "titulo": "x",
+                 "mensagem": texto})
+    r = responder("quantas dispensas e qual o limite legal?", llm, _nao_executar,
+                  documental=_nao_executar)
+    assert r.status == "esclarecer" and r.resposta == texto and r.tabela is None
+    vazio = Falso({"tipo": "mista", "sql": "", "titulo": "", "mensagem": ""})
+    assert "duas perguntas" in responder("p?", vazio, _nao_executar).resposta
+
+
+def test_sql_continua_sem_acionar_o_rag():
+    r = responder("total?", _sql(), lambda _: Resultado(["quantidade"], [[3]], False),
+                  documental=_nao_executar)
+    assert r.status == "ok"

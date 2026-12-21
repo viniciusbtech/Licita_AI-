@@ -59,6 +59,14 @@ docker compose exec backend python -m app.ai.evals.avaliar --real   # chama o Ge
 ```
 Requer os dados de `data/mock` com `DATA_BASE=2026-12-01`.
 
+## Documentos do assistente (RAG)
+Rota pública: `POST /chat/documentos`. Os PDFs ficam em `data/documents/` (fora do Git); `manifesto.json` lista os autorizados (`publico: true`). O Administrador também envia PDFs por `POST /admin/documentos` (ver contrato).
+```bash
+docker compose cp data/documents/. backend:/tmp/docs/
+docker compose exec backend python -m app.rag.cli /tmp/docs     # indexa os autorizados
+```
+A cota gratuita de embeddings do Gemini é de 100 textos por minuto: a ingestão se ajusta a ela (a Lei 14.133 leva ~4 min; o PDF do TCU, ~45 min). Os trechos dos PDFs e as perguntas são enviados ao Google.
+
 ## Administração (API)
 ```bash
 # criar o Administrador (senha com 12+ caracteres)

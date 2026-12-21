@@ -2,7 +2,7 @@
 
 Execute na pasta frontend com npm install e npm run dev. Acesse http://localhost:3000.
 
-Em desenvolvimento, a demonstração local é ativada por padrão. Em /admin/login, use admin@demo.local e LicitaDemo123. A sessão dura uma hora. O modo demonstrativo é desabilitado no build de produção.
+Por padrão o front usa a API real. A demonstração local, sem back-end, só existe em desenvolvimento e com `NEXT_PUBLIC_DEMO_MODE=true`. Em /admin/login, use admin@demo.local e LicitaDemo123. A sessão dura uma hora. O modo demonstrativo é desabilitado no build de produção.
 
 Para testar a API, copie .env.example para .env.local e ajuste NEXT_PUBLIC_API_URL. O contrato provisório usa POST /auth/login com JSON {email, password}, resposta {access_token, expires_in} em segundos, e GET /auth/me com Bearer, resposta {email, role: "ADMIN"}. A sessão utiliza sessionStorage e valida o usuário ao restaurar. O contrato definitivo será alinhado com o backend, que deverá validar tokens e permissões em todas as operações administrativas.
 

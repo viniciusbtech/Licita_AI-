@@ -10,6 +10,7 @@ from zoneinfo import ZoneInfo
 from pydantic import BaseModel
 
 from app.ai import respostas
+from app.ai.rag import AuditoriaRag, Referencia
 from app.ai.config import ai_settings
 from app.ai.contexto import ESQUEMA_RESPOSTA, VIEW, prompt_sistema
 from app.ai.executor import ConsultaDemorada, ConsultaFalhou, Resultado, executar
@@ -18,7 +19,9 @@ from app.ai.validador import SQLBloqueado, validar
 
 log = logging.getLogger("licita.ia")
 
-Status = Literal["ok", "sem_resultado", "esclarecer", "fora_do_escopo", "bloqueada"]
+Status = Literal[
+    "ok", "sem_resultado", "esclarecer", "fora_do_escopo", "bloqueada", "respondida", "sem_evidencia"
+]
 
 
 class Tabela(BaseModel):
@@ -44,6 +47,9 @@ class RespostaChat(BaseModel):
     resposta: str
     tabela: Tabela | None = None
     auditoria: Auditoria | None = None
+    # Perguntas documentais (RAG): citações e metadados no lugar de tabela e SQL.
+    referencias: list[Referencia] = []
+    auditoria_documental: AuditoriaRag | None = None
 
 
 def _celula(valor):
@@ -76,9 +82,20 @@ def responder(
     llm: LLM,
     executor: Callable[[str], Resultado] = executar,
     referencia: date | None = None,
+    documental: Callable[[str], RespostaChat] | None = None,
 ) -> RespostaChat:
+    """Roteia pela classificação do modelo: dados (SQL), documentos (RAG) ou recusa/esclarecimento.
+
+    `documental` responde as perguntas sobre PDFs; sem ele, elas são recusadas.
+    """
     saida = llm.gerar_json(prompt_sistema(referencia), pergunta, ESQUEMA_RESPOSTA)
     tipo = saida.dados.get("tipo")
+    if tipo == "documental" and documental is not None:
+        return documental(pergunta)
+    if tipo == "mista":
+        # Responder só uma metade passaria a impressão de ter respondido tudo.
+        mensagem = str(saida.dados.get("mensagem") or "").strip()[:300]
+        return RespostaChat(status="esclarecer", resposta=mensagem or respostas.MISTA)
     if tipo == "esclarecer":
         mensagem = str(saida.dados.get("mensagem") or "").strip()[:300]
         return RespostaChat(status="esclarecer", resposta=mensagem or respostas.ESCLARECER)

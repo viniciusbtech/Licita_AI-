@@ -28,6 +28,7 @@ TIPOS = {
 PROIBIDOS = (
     exp.DML, exp.DDL, exp.Command, exp.Into, exp.Lock, exp.Set, exp.Drop, exp.Alter,
     exp.Lateral, exp.Unnest, exp.Dot, exp.Parameter, exp.Placeholder, exp.SessionParameter,
+    exp.Operator,
 )  # fmt: skip
 # Palavras que o PostgreSQL executa como função mesmo sem parênteses.
 RESERVADAS = {
@@ -109,6 +110,8 @@ def _validar_fontes(raiz: exp.Expression) -> None:
             if (
                 not isinstance(tabela.this, exp.Identifier)
                 or tabela.catalog
+                # Entre aspas o PostgreSQL diferencia maiúsculas: "V_PROCESSOS" seria outro objeto.
+                or (tabela.this.quoted and tabela.name != tabela.name.lower())
                 or tabela.name.lower() not in permitidas
                 or esquema not in ("", "public")
                 or (esquema and tabela.name.lower() != VIEW)

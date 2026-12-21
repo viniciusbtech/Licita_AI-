@@ -19,7 +19,7 @@ import { type Filters, type ProcurementSort } from "@/lib/procurement";
 import { ProcurementIndicators, ProcurementCharts } from "./procurement-charts";
 import { FilterBar } from "./procurement-filters";
 import { ProcurementTable } from "./procurement-table";
-import { ProcurementAssistant } from "./procurement-assistant";
+import { LiveAssistant } from "./live-assistant";
 import { Button, StatePanel } from "./ui";
 
 type View = "dashboard" | "processes" | "assistant";
@@ -92,7 +92,8 @@ export function LiveProcurementWorkspace({ view }: { view: View }) {
     };
   }, [query, page, size, sort, view, requestKey]);
   const loading = state?.key !== requestKey;
-  const result = loading ? null : state?.data;
+  // Mantém os dados anteriores durante a recarga: a tabela não some nem perde o foco.
+  const result = state?.data;
   const unavailable = !loading && state?.error;
   const period = formatPeriod(filters, locale, t("allPeriod"));
   const reference = options?.data_referencia ?? "";
@@ -176,16 +177,21 @@ export function LiveProcurementWorkspace({ view }: { view: View }) {
       <div
         className={`workspace-grid ${view === "dashboard" && assistantOpen ? "with-assistant" : ""}`}
       >
+        {view !== "processes" && (
+          <div
+            className={view === "assistant" ? "full-assistant-wrap" : "assistant-column"}
+            hidden={view === "dashboard" && !assistantOpen}
+          >
+            <LiveAssistant onClose={() => setAssistantOpen(false)} full={view === "assistant"} />
+          </div>
+        )}
+        {view !== "assistant" && options && (
+          <div className="workspace-side">
+            <FilterBar filters={filters} records={[]} options={options} onChange={changeFilters} />
+          </div>
+        )}
         {view !== "assistant" && (
           <div className="workspace-main">
-            {options && (
-              <FilterBar
-                filters={filters}
-                records={[]}
-                options={options}
-                onChange={changeFilters}
-              />
-            )}
             {optionsError || unavailable ? (
               <StatePanel
                 state="error"
@@ -200,11 +206,11 @@ export function LiveProcurementWorkspace({ view }: { view: View }) {
                   </Button>
                 }
               />
-            ) : loading || !options || !result ? (
+            ) : !options || !result ? (
               <StatePanel state="loading" />
             ) : (
               <>
-                <div className="filter-summary" aria-live="polite">
+                <div className="filter-summary" aria-live="polite" aria-busy={loading}>
                   <Filter size={15} />
                   <span>
                     {result.list.total} {t("filteredRecords")}
@@ -219,7 +225,7 @@ export function LiveProcurementWorkspace({ view }: { view: View }) {
                 <div className="export-actions">
                   <Button
                     className="secondary"
-                    disabled={!!exporting}
+                    disabled={loading || !!exporting}
                     onClick={() => exportFile("csv")}
                   >
                     <Download size={16} />
@@ -227,7 +233,7 @@ export function LiveProcurementWorkspace({ view }: { view: View }) {
                   </Button>
                   <Button
                     className="secondary"
-                    disabled={!!exporting}
+                    disabled={loading || !!exporting}
                     onClick={() => exportFile("pdf")}
                   >
                     <FileText size={16} />
@@ -272,19 +278,6 @@ export function LiveProcurementWorkspace({ view }: { view: View }) {
                 />
               </>
             )}
-          </div>
-        )}
-        {view !== "processes" && (
-          <div
-            className={view === "assistant" ? "full-assistant-wrap" : "assistant-column"}
-            hidden={view === "dashboard" && !assistantOpen}
-          >
-            <ProcurementAssistant
-              available={false}
-              onQuery={() => ({ count: 0, message: "requestUnavailable" })}
-              onClose={() => setAssistantOpen(false)}
-              full={view === "assistant"}
-            />
           </div>
         )}
       </div>

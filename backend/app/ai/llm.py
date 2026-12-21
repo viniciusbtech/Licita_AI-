@@ -1,6 +1,7 @@
 """Adaptador de LLM com timeout e limite de consumo (T080)."""
 
 import json
+import re
 import threading
 import time
 from dataclasses import dataclass
@@ -12,6 +13,9 @@ import httpx
 from app.ai.config import AISettings, ai_settings
 
 URL_BASE = "https://generativelanguage.googleapis.com/v1beta/models"
+# Sobrecarga e limite por minuto costumam passar em segundos.
+TRANSITORIOS = {429, 500, 503}
+ESPERAS_S = (2.0, 5.0)
 
 
 class LLMIndisponivel(Exception):
@@ -62,19 +66,48 @@ class Orcamento:
 orcamento = Orcamento(ai_settings.llm_max_chamadas_dia, ai_settings.llm_max_tokens_dia)
 
 
-def post_gemini(cfg: AISettings, caminho: str, corpo: dict, http: httpx.Client | None) -> dict:
+_ESPERA_SUGERIDA = re.compile(r"retry in ([0-9.]+)s", re.IGNORECASE)
+
+
+def _espera_sugerida(r: httpx.Response) -> float | None:
+    achado = _ESPERA_SUGERIDA.search(r.text)
+    return float(achado.group(1)) if achado else None
+
+
+def post_gemini(
+    cfg: AISettings,
+    caminho: str,
+    corpo: dict,
+    http: httpx.Client | None,
+    esperar_cota_s: float = 0,
+) -> dict:
+    """POST ao Gemini. `esperar_cota_s` > 0 (só ingestão em lote) aceita aguardar o tempo que o
+    provedor pede quando a cota por minuto acaba; o chat público nunca espera assim."""
     chave = cfg.llm_api_key.get_secret_value()
     if not chave:
         raise LLMIndisponivel("LLM_API_KEY não definida")
     cliente = http or httpx.Client()
     try:
-        # A chave vai no cabeçalho, nunca na URL (URLs aparecem em logs).
-        r = cliente.post(
-            f"{URL_BASE}/{caminho}",
-            json=corpo,
-            headers={"x-goog-api-key": chave},
-            timeout=cfg.llm_timeout_s,
-        )
+        esperas = list(ESPERAS_S)
+        aguardado = 0.0
+        while True:
+            # A chave vai no cabeçalho, nunca na URL (URLs aparecem em logs).
+            r = cliente.post(
+                f"{URL_BASE}/{caminho}",
+                json=corpo,
+                headers={"x-goog-api-key": chave},
+                timeout=cfg.llm_timeout_s,
+            )
+            if r.status_code not in TRANSITORIOS:
+                break
+            pedida = _espera_sugerida(r) if r.status_code == 429 else None
+            if pedida is not None and aguardado + pedida + 1 <= esperar_cota_s:
+                aguardado += pedida + 1
+                time.sleep(pedida + 1)
+            elif esperas:
+                time.sleep(esperas.pop(0))
+            else:
+                break
         r.raise_for_status()
         return r.json()
     except httpx.HTTPStatusError as exc:
@@ -105,6 +138,7 @@ class GeminiLLM:
                 "responseMimeType": "application/json",
                 "responseSchema": esquema,
                 "maxOutputTokens": self.cfg.llm_max_output_tokens,
+                "temperature": self.cfg.llm_temperature,
             },
         }
         dados = post_gemini(self.cfg, f"{self.cfg.llm_model}:generateContent", corpo, self.http)

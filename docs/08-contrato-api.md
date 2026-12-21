@@ -51,8 +51,8 @@ Aceita os filtros, `ordenar_por` e `ordem`. Devolve o **resultado filtrado compl
 
 ### `GET /kpis`
 ```json
-{ "total_processos": 300, "ativos": 208, "valor_total_estimado": 60241108.0,
-  "valor_ativos": 43217063.0, "valor_final_total": 6057392.99,
+{ "total_processos": 300, "ativos": 208, "valor_total_estimado": 56309895.0,
+  "valor_ativos": 46772219.0, "valor_final_total": 1469452.99,
   "tempo_medio_em_aberto_dias": 186.3, "mediana_em_aberto_dias": 192.0,
   "tempo_medio_tramitacao_dias": 58.8, "mediana_tramitacao_dias": 58.5,
   "em_alerta": 133, "alerta_dias": 15, "data_referencia": "2026-12-01",
@@ -105,6 +105,10 @@ Use `ultima_atualizacao` para "Dados atualizados em…".
 | `GET /admin/importacoes?pagina&tamanho` | Histórico de lotes |
 | `GET /admin/importacoes/{id}` | Detalhe do lote |
 | `GET /admin/importacoes/{id}/erros?formato=json\|csv` | Erros por linha |
+| `POST /admin/documentos` | `multipart` campo `arquivo` (`.pdf`, ≤ `RAG_UPLOAD_MAX_MB`, 60 por padrão) → `202 {id, nome, acao, status, versao}`. `acao`: `criado`, `atualizado` (mesmo nome, conteúdo novo → sobe a `versao`), `reprocessado` ou `inalterado` (mesmo conteúdo). A indexação roda depois do `202`. `409` se o conteúdo já existe com outro nome ou se o documento está sendo indexado; `415` não é `.pdf`; `422` PDF inválido; `413` grande demais |
+| `GET /admin/documentos` · `GET /admin/documentos/{id}` | `{id, nome, status, versao, paginas, trechos, tamanho_bytes, mensagem, atualizado_em}`. `status`: `INDEXANDO`, `INDEXADO`, `SEM_TEXTO` (PDF escaneado), `FALHOU` (veja `mensagem`) |
+| `POST /admin/documentos/{id}/reindexar` | Gera os vetores de novo a partir dos trechos salvos → `202` |
+| `DELETE /admin/documentos/{id}` | Remove o documento e todos os seus vetores → `204` |
 
 ## Erros (padrão único)
 ```json
@@ -136,7 +140,7 @@ Validação inclui a lista de campos (sem ecoar o valor enviado):
   "auditoria": { "sql": "SELECT COUNT(*) AS quantidade FROM v_processos WHERE ...",
     "fonte": "v_processos", "consultado_em": "2026-12-21T16:40:12-03:00",
     "limite_linhas": 100, "truncado": false, "timeout_ms": 5000,
-    "modelo": "gemini-3.1-flash-lite", "tokens_entrada": 900, "tokens_saida": 60,
+    "modelo": "gemini-3.5-flash-lite", "tokens_entrada": 900, "tokens_saida": 60,
     "latencia_llm_ms": 800 } }
 ```
 (Números do exemplo são ilustrativos.)
@@ -152,3 +156,20 @@ Validação inclui a lista de campos (sem ecoar o valor enviado):
 `colunas` são apelidos escolhidos a cada consulta (não são fixos). Em `linhas`, valores são números, datas `AAAA-MM-DD`, ausentes `null`. `resposta` é texto puro (não renderizar como HTML).
 
 Erros no padrão da API: `422` entrada inválida, `429` teto diário do assistente, `503` IA ou banco indisponível.
+
+### `POST /chat/documentos` (RAG)
+Público, mesmo corpo de `POST /chat`. Responde só com base nos PDFs cadastrados e cita documento e página.
+
+```json
+{ "status": "respondida",
+  "resposta": "A inexigibilidade é cabível quando há inviabilidade de competição ...",
+  "referencias": [ { "documento": "L14133.pdf", "pagina": 31, "trecho": "Art. 74. É inexigível ..." } ],
+  "auditoria": { "consultado_em": "2026-12-21T16:40:12-03:00", "trechos_recuperados": 6,
+    "melhor_distancia": 0.21, "modelo": "gemini-3.5-flash-lite", "tokens_entrada": 2100, "tokens_saida": 120 } }
+```
+| `status` | `referencias` | Quando |
+| --- | --- | --- |
+| `respondida` | ≥ 1 | Há trechos próximos o bastante e o modelo citou ao menos um deles |
+| `sem_evidencia` | vazia | Nenhum trecho próximo, modelo sem base ou resposta sem citação válida; `resposta` diz que não encontrou |
+
+`documento` e `pagina` vêm do banco, nunca do texto do modelo. `trecho` é um resumo de até 280 caracteres do texto citado. `melhor_distancia` é a distância de cosseno (0 = idêntico). Erros: `422`, `429`, `503`, como em `/chat`.

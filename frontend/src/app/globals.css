@@ -924,10 +924,45 @@ input[aria-invalid="true"] {
   margin: 2px 0 0;
   font-weight: 600;
 }
-.assistant-column {
+.assistant-column,
+.workspace-side {
   min-width: 0;
-  position: sticky;
-  top: 20px;
+}
+/* Assistente em destaque, filtros ao lado e os dados abaixo, em largura total */
+.workspace-grid.with-assistant .workspace-main {
+  grid-column: 1 / -1;
+}
+.workspace-grid.with-assistant .assistant-panel {
+  height: clamp(440px, calc(100vh - 290px), 720px);
+  min-height: 0;
+}
+.workspace-grid.with-assistant .assistant-conversation {
+  min-height: 0;
+  max-height: none;
+  padding: 24px;
+}
+.workspace-grid.with-assistant .assistant-header h2 {
+  font-size: 20px;
+}
+.workspace-grid.with-assistant .assistant-welcome h3 {
+  font-size: 26px;
+}
+.workspace-grid.with-assistant :is(.user-message, .assistant-message, .quick-queries button) {
+  font-size: 14px;
+}
+@media (min-width: 901px) {
+  .workspace-grid.with-assistant .quick-queries {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .workspace-grid.with-assistant .quick-queries > p {
+    grid-column: 1 / -1;
+  }
+  .workspace-grid.with-assistant .workspace-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .workspace-grid.with-assistant .workspace-filters :is(.search-filter, .clear-filters) {
+    grid-column: 1 / -1;
+  }
 }
 .assistant-panel {
   display: flex;
@@ -1078,35 +1113,18 @@ input[aria-invalid="true"] {
   width: 100%;
   margin-inline: auto;
 }
-@media (max-width: 1300px) {
-  .workspace-grid.with-assistant .metric-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
 @media (max-width: 1100px) {
   .workspace-grid.with-assistant {
     grid-template-columns: minmax(0, 1fr) minmax(280px, 315px);
-  }
-  .workspace-grid.with-assistant .workspace-filters {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .workspace-grid.with-assistant .chart-grid {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (max-width: 900px) {
   .workspace-grid.with-assistant {
     grid-template-columns: minmax(0, 1fr);
   }
-  .assistant-column {
-    position: static;
-  }
   .workspace-heading {
     align-items: flex-start;
     flex-direction: column;
-  }
-  .workspace-grid.with-assistant .chart-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (max-width: 600px) {
@@ -1289,15 +1307,72 @@ input[aria-invalid="true"] {
   grid-column: 1 / -1;
 }
 
-.filter-shell { min-width: 0; }
-.mobile-filter-toggle { display: none; }
-@media(min-width:1301px){.workspace-filters { grid-template-columns: repeat(5,minmax(0,1fr)); }}
-@media(max-width:600px){
-  .mobile-filter-toggle { display:flex; width:100%; gap:10px; align-items:center; padding:13px 16px; font-weight:650; text-align:left; }
-  .mobile-filter-toggle svg:last-child { margin-left:auto; }
-  .mobile-filter-toggle[aria-expanded="true"] svg:last-child { transform:rotate(180deg); }
-  .workspace-filters:not(.mobile-expanded), .workspace-grid.with-assistant .workspace-filters:not(.mobile-expanded) { display:none; }
-  .workspace-filters.mobile-expanded { margin-top:10px; }
+.filter-shell {
+  min-width: 0;
 }
-.filter-summary { gap: 8px; }
-.filter-summary span + span::before { content: "·"; margin-right: 8px; }
+.mobile-filter-toggle {
+  display: none;
+}
+@media (min-width: 1301px) {
+  .workspace-filters {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .mobile-filter-toggle {
+    display: flex;
+    width: 100%;
+    gap: 10px;
+    align-items: center;
+    padding: 13px 16px;
+    font-weight: 650;
+    text-align: left;
+  }
+  .mobile-filter-toggle svg:last-child {
+    margin-left: auto;
+  }
+  .mobile-filter-toggle[aria-expanded="true"] svg:last-child {
+    transform: rotate(180deg);
+  }
+  .workspace-filters:not(.mobile-expanded),
+  .workspace-grid.with-assistant .workspace-filters:not(.mobile-expanded) {
+    display: none;
+  }
+  .workspace-filters.mobile-expanded {
+    margin-top: 10px;
+  }
+}
+.filter-summary {
+  gap: 8px;
+}
+.filter-summary span + span::before {
+  content: "·";
+  margin-right: 8px;
+}
+
+.assistant-table {
+  width: 100%;
+  margin-top: 8px;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.assistant-table th,
+.assistant-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+.assistant-source {
+  margin-top: 10px;
+  font-size: 12px;
+}
+.assistant-source summary {
+  cursor: pointer;
+  color: var(--primary);
+}
+.assistant-source pre {
+  margin: 8px 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

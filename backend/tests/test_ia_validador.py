@@ -24,6 +24,8 @@ ATAQUES = [
     # tabelas privadas e catálogo
     "SELECT * FROM usuario",
     "SELECT * FROM public.processo",
+    'SELECT * FROM "V_PROCESSOS"',
+    "SELECT * FROM v_processos WHERE 1 OPERATOR(pg_catalog.=) 1",
     "SELECT * FROM pg_catalog.pg_roles",
     "SELECT * FROM information_schema.tables",
     "SELECT * FROM v_processos UNION SELECT * FROM usuario",

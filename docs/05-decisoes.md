@@ -28,7 +28,7 @@ Formato curto de ADR. Status: **Aceita**, **Proposta** (precisa de confirmação
 | Testes | pytest (back), Vitest e Playwright (front) |
 | Infra | Docker Compose, GitHub Actions |
 | Deploy | Vercel (front); Render/Railway ou Cloud Run (API); Supabase ou Neon (banco) |
-| Provedor de IA | **Gemini** (`gemini-3.1-flash-lite`; embeddings `gemini-embedding-2`, 768 dimensões), atrás de um adaptador. As perguntas dos usuários são enviadas ao Google. |
+| Provedor de IA | **Gemini** (`gemini-3.5-flash-lite`; embeddings `gemini-embedding-2`, 768 dimensões), atrás de um adaptador. As perguntas dos usuários são enviadas ao Google. |
 
 **Python:** o ambiente local tem 3.14; as imagens Docker usarão **3.12** para garantir pacotes compilados disponíveis.
 

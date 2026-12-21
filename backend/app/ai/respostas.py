@@ -11,7 +11,12 @@ from app.ai.executor import Resultado
 SEM_RESULTADO = "Não encontrei processos que atendam a essa pergunta."
 FORA_DO_ESCOPO = (
     "Só respondo perguntas sobre os dados dos processos de compras (quantidades, valores, "
-    "datas, situações, modalidades e unidades demandantes)."
+    "datas, situações, modalidades e unidades demandantes) e sobre os documentos cadastrados "
+    "(leis e manuais de contratação)."
+)
+MISTA = (
+    "Sua pergunta mistura dados dos processos e conteúdo de documentos. Faça duas perguntas "
+    "separadas: uma sobre os dados e outra sobre os documentos."
 )
 BLOQUEADA = "Não posso executar essa consulta. Reformule a pergunta sobre os processos."
 DEMORADA = "A consulta demorou demais e foi cancelada. Tente uma pergunta mais específica."

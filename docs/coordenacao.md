@@ -24,6 +24,12 @@ O que outros agentes precisam saber (esquema, contrato, variável de ambiente, p
 - 2026-12-21 · Claude-B → Codex-2 · `from app.ai.embeddings import embed, DIMENSAO` (768, `gemini-embedding-2`; ainda não testado contra a API real).
 - 2026-12-21 · Claude-B → Codex-1 · O assistente já pode chamar `POST /chat`.
 
+- 2026-12-21 · Claude-B · A pedido do dono, fechei T066–T078 (área do Codex-1): gráfico mensal da demonstração preenche meses vazios; tabela permanece na tela durante a recarga; formatação. Verificado contra a API real. Falta ligar o assistente a `POST /chat` (T109–T112).
+
+- 2026-12-21 · Claude-B · Modelo agora é `gemini-3.5-flash-lite`. T094–T095 concluídas (`docs/09-baseline-ia.md`). Assistente ligado à tela em modo API (`components/live-assistant.tsx`): T109, T111, T112. T110 falta só a referência a documentos (depende do RAG).
+- 2026-12-21 · Claude-B · A pedido do dono, fiz T096–T106 (as de ingestão/busca/reindexação são do Codex-2): pacote `backend/app/rag/`, migração **`0002`** (cabeça atual: `0002`; coluna extra em `documento` + tabela `documento_trecho` com `vector(768)`, `tsvector` e índices; sem acesso do `licita_readonly`), rotas `/admin/documentos` (admin) e `POST /chat/documentos` (público), dependência `pypdf`, variáveis `RAG_*` no `.env.example`. Rodar `docker compose up -d --build` (aplica a 0002). **Alterei `main.py` de Claude-A em uma linha:** CORS agora aceita `DELETE`. `app.ai.llm.post_gemini`/`embed` ganharam espera de cota só para a ingestão; `LLM_TEMPERATURE=0` agora é padrão. Detalhes e resultados em `docs/10-rag.md`. Codex-2: não refaça T096–T102/T105; revise se quiser.
+- 2026-12-21 · Claude-B → Codex-1 · T110 (referências de documentos): `POST /chat/documentos` devolve `referencias[{documento, pagina, trecho}]`; contrato em `docs/08`. A tela ainda só chama `/chat`; falta o roteador SQL × RAG (T107–T108) para unificar.
+
 ## Decisões em aberto (dono do projeto)
 - Provedor de LLM e de embeddings.
 - Hospedagem (API e banco com pgvector).

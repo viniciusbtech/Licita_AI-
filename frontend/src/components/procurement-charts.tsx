@@ -136,18 +136,15 @@ function localCharts(records: ProcurementRecord[], allRecords: ProcurementRecord
   const stages = [...new Set(allRecords.map((record) => record.status))]
     .map((key) => ({ key, count: records.filter((record) => record.status === key).length }))
     .sort((a, b) => b.count - a.count || a.key.localeCompare(b.key));
-  const months = [
-    ...new Set(
-      allRecords
-        .map((record) => record.openedAt.slice(0, 7))
-        .filter((value) => /^\d{4}-\d{2}$/.test(value)),
-    ),
-  ]
-    .sort()
-    .map((key) => ({
-      key,
-      count: records.filter((record) => record.openedAt.startsWith(key)).length,
-    }));
+  const opened = allRecords
+    .map((record) => record.openedAt.slice(0, 7))
+    .filter((value) => /^\d{4}-\d{2}$/.test(value))
+    .sort();
+  // Como na API, meses sem processos aparecem com zero.
+  const months = monthRange(opened[0], opened.at(-1)).map((key) => ({
+    key,
+    count: records.filter((record) => record.openedAt.startsWith(key)).length,
+  }));
   const active = records.filter(isActive);
   const groups = new Map<string, ProcurementRecord[]>();
   for (const record of active) {
@@ -253,15 +250,8 @@ export function ProcurementCharts({
       />
       <section className="panel chart-card bottlenecks-card">
         <h2>{t("bottlenecks")}</h2>
-        <p>
-          {t("bottleneckHelp")}
-        </p>
-        <div
-          className="distribution"
-          role="region"
-          tabIndex={0}
-          aria-label={t("bottlenecks")}
-        >
+        <p>{t("bottleneckHelp")}</p>
+        <div className="distribution" role="region" tabIndex={0} aria-label={t("bottlenecks")}>
           {data.bottlenecks.map((stage) => (
             <div className="distribution-row" key={stage.key}>
               <div>
