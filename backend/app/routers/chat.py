@@ -2,6 +2,7 @@
 
 import logging
 from collections.abc import Callable
+from functools import partial
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
@@ -11,6 +12,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.ai.embeddings import embed
 from app.ai.executor import BancoIndisponivel
 from app.ai.llm import LLM, LimiteExcedido, LLMIndisponivel, get_llm
+from app.ai.metricas import resposta_do_assistente
 from app.ai.rag import RespostaDocumental, responder_documental
 from app.ai.servico import RespostaChat, responder
 from app.db import get_conn
@@ -21,7 +23,7 @@ log = logging.getLogger("licita.ia")
 
 
 def get_embedder_consulta() -> Callable[[list[str]], list[list[float]]]:
-    return embed
+    return partial(embed, consulta=True)
 
 
 class Pergunta(BaseModel):
@@ -49,7 +51,9 @@ def chat(
         )
 
     try:
-        return responder(corpo.pergunta, llm, documental=documental)
+        resposta = responder(corpo.pergunta, llm, documental=documental)
+        resposta_do_assistente("/chat", resposta.status)
+        return resposta
     except LimiteExcedido as exc:
         raise HTTPException(429, "limite diário do assistente atingido") from exc
     except LLMIndisponivel as exc:
@@ -74,7 +78,9 @@ def chat_documentos(
         return repositorio.buscar(conn, embedder([pergunta])[0], pergunta)
 
     try:
-        return responder_documental(corpo.pergunta, llm, buscar)
+        resposta = responder_documental(corpo.pergunta, llm, buscar)
+        resposta_do_assistente("/chat/documentos", resposta.status)
+        return resposta
     except LimiteExcedido as exc:
         raise HTTPException(429, "limite diário do assistente atingido") from exc
     except LLMIndisponivel as exc:

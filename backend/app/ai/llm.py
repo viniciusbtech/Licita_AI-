@@ -11,6 +11,7 @@ from typing import Protocol
 import httpx
 
 from app.ai.config import AISettings, ai_settings
+from app.ai.metricas import Chamada, medir
 
 URL_BASE = "https://generativelanguage.googleapis.com/v1beta/models"
 # Sobrecarga e limite por minuto costumam passar em segundos.
@@ -50,13 +51,14 @@ class Orcamento:
         self.tokens = 0
         self._trava = threading.Lock()
 
-    def reservar(self) -> None:
+    def reservar(self, unidades: int = 1) -> None:
+        """`unidades`: quanto do teto de chamadas este pedido gasta (ex.: textos de um lote)."""
         with self._trava:
             if date.today() != self._dia:
                 self._dia, self.chamadas, self.tokens = date.today(), 0, 0
-            if self.chamadas >= self.max_chamadas or self.tokens >= self.max_tokens:
+            if self.chamadas + unidades > self.max_chamadas or self.tokens >= self.max_tokens:
                 raise LimiteExcedido
-            self.chamadas += 1
+            self.chamadas += unidades
 
     def consumir(self, tokens: int) -> None:
         with self._trava:
@@ -129,6 +131,12 @@ class GeminiLLM:
         self.cfg, self.http, self.limite = cfg, http, limite
 
     def gerar_json(self, sistema: str, pergunta: str, esquema: dict) -> RespostaLLM:
+        with medir("gerar", self.cfg.llm_model) as chamada:
+            return self._gerar(sistema, pergunta, esquema, chamada)
+
+    def _gerar(
+        self, sistema: str, pergunta: str, esquema: dict, chamada: Chamada
+    ) -> RespostaLLM:
         self.limite.reservar()
         inicio = time.monotonic()
         corpo = {
@@ -146,6 +154,7 @@ class GeminiLLM:
         entrada = uso.get("promptTokenCount", 0)
         saida = uso.get("candidatesTokenCount", 0) + uso.get("thoughtsTokenCount", 0)
         self.limite.consumir(entrada + saida)
+        chamada.tokens_entrada, chamada.tokens_saida = entrada, saida
         try:
             partes = dados["candidates"][0]["content"]["parts"]
             conteudo = json.loads("".join(p.get("text", "") for p in partes))

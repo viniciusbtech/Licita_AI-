@@ -14,6 +14,7 @@ from pathlib import PurePath
 
 from sqlalchemy import Connection
 
+from app.ai.config import ai_settings
 from app.ai.embeddings import embed
 from app.ai.llm import LimiteExcedido, LLMIndisponivel, Orcamento
 from app.db import engine
@@ -27,9 +28,9 @@ Embedder = Callable[[list[str]], list[list[float]]]
 NOME_MAX = 200
 
 # A ingestão é restrita ao Administrador e tem teto próprio: não consome a cota do chat público.
-orcamento_ingestao = Orcamento(max_chamadas=2000, max_tokens=10**12)
-# Cota gratuita do Gemini: 100 textos por minuto. Fica abaixo disso e, se mesmo assim o provedor
-# recusar, aguarda o tempo que ele pedir.
+# Unidades: textos no Gemini (cota gratuita de 1.000/dia) e lotes na Cloudflare. Vale por processo.
+orcamento_ingestao = Orcamento(max_chamadas=1000, max_tokens=3_000_000)
+# Ritmo legado do Gemini (a Cloudflare usa seus próprios lotes e tentativas).
 embedder_padrao: Embedder = partial(
     embed, limite=orcamento_ingestao, ritmo_por_min=80, esperar_cota_s=120
 )
@@ -82,7 +83,11 @@ def registrar(nome: str, conteudo: bytes, usuario_id: int | None) -> Registro:
         if existente is None:
             doc_id = repo.criar(conn, nome, h, len(conteudo), usuario_id)
             return Registro(doc_id, "criado", "INDEXANDO", 1, True)
-        if mesmo_hash and existente["status"] in ("INDEXADO", "SEM_TEXTO"):
+        if mesmo_hash and (
+            existente["status"] == "SEM_TEXTO"
+            or (existente["status"] == "INDEXADO"
+                and existente["embedding_model"] == ai_settings.embed_model)
+        ):
             return Registro(existente["id"], "inalterado", existente["status"],
                             existente["versao"], False)
         if not repo.assumir(conn, existente["id"]):
@@ -96,7 +101,11 @@ def _mensagem(exc: Exception) -> str:
         return str(exc)
     if isinstance(exc, (LLMIndisponivel, LimiteExcedido)):
         log.warning("indexação interrompida: %s %s", type(exc).__name__, exc)
-        return "serviço de embeddings indisponível ou limite diário atingido; tente reindexar"
+        # sem trechos gravados não há o que reindexar: o arquivo precisa ser processado de novo
+        return (
+            "serviço de embeddings indisponível ou limite diário atingido; "
+            "envie o PDF novamente ou rode o app.rag.cli depois"
+        )
     log.exception("falha inesperada ao indexar documento")
     return "erro inesperado ao indexar"
 

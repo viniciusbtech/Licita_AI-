@@ -10,7 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 
-from app.ai.llm import LLMIndisponivel, RespostaLLM, get_llm
+from app.ai.llm import LimiteExcedido, LLMIndisponivel, RespostaLLM, get_llm
 from app.auth import hash_senha
 from app.db import get_conn
 from app.main import app
@@ -117,6 +117,16 @@ def test_reenvio_igual_e_conteudo_duplicado(api, auth):
     copia = enviar(api, auth, "Copia.pdf", LEI)
     assert copia.status_code == 409
     assert len(api.get("/admin/documentos", headers=auth).json()) == 1
+
+
+def test_modelo_antigo_excluido_da_busca_e_reenvio_reindexa(api, auth):
+    doc_id = enviar(api, auth, "Lei.pdf", LEI).json()["id"]
+    api.conn.execute(text("UPDATE documento SET embedding_model = 'modelo-antigo' WHERE id = :i"),
+                     {"i": doc_id})
+    assert repositorio.buscar(api.conn, vetor_falso("licitacao")) == []
+    assert repositorio.buscar(api.conn, vetor_falso("licitacao"), "licitacao") == []
+    assert enviar(api, auth, "Lei.pdf", LEI).json()["acao"] == "reprocessado"
+    assert repositorio.buscar(api.conn, vetor_falso("licitacao"))
 
 
 def test_pdf_sem_texto(api, auth):
@@ -315,3 +325,20 @@ def test_chat_documentos_sem_documentos_e_erros(api):
 
     app.dependency_overrides[get_embedder_consulta] = lambda: quebrado
     assert api.post("/chat/documentos", json={"pergunta": "Qual o prazo?"}).status_code == 503
+
+
+def test_falha_por_cota_e_retomada_no_reenvio(api, auth):
+    def sem_cota(_):
+        raise LimiteExcedido
+
+    app.dependency_overrides[get_embedder] = lambda: sem_cota
+    doc_id = enviar(api, auth, "Lei.pdf", LEI).json()["id"]
+    falho = doc(api, auth, doc_id)
+    assert falho["status"] == "FALHOU" and "envie o PDF novamente" in falho["mensagem"]
+
+    app.dependency_overrides[get_embedder] = lambda: lambda textos: [vetor_falso(t) for t in textos]
+    r = enviar(api, auth, "Lei.pdf", LEI).json()
+    assert (r["id"], r["acao"]) == (doc_id, "reprocessado")
+    retomado = doc(api, auth, doc_id)
+    assert retomado["status"] == "INDEXADO" and retomado["trechos"] > 0
+    assert retomado["mensagem"] is None

@@ -4,12 +4,13 @@ from dataclasses import dataclass
 
 from sqlalchemy import Connection, text
 
+from app.ai.config import ai_settings
 from app.rag.chunks import Trecho
 from app.rag.config import rag_settings
 
 COLUNAS = (
     "d.id, d.nome, d.titulo, d.hash_sha256, d.paginas, d.status, d.versao, d.tamanho_bytes, "
-    "d.mensagem, d.criado_em, d.atualizado_em, "
+    "d.mensagem, d.criado_em, d.atualizado_em, d.embedding_model, "
     "(SELECT count(*) FROM documento_trecho t WHERE t.documento_id = d.id "
     "AND t.versao = d.versao) AS trechos"
 )
@@ -91,7 +92,7 @@ def gravar_versao(
 ) -> int:
     """Troca a versão indexada em UMA transação: a antiga só sai quando a nova está pronta."""
     doc = conn.execute(
-        text("SELECT versao, status FROM documento WHERE id = :i FOR UPDATE"), {"i": doc_id}
+        text("SELECT versao, hash_sha256 FROM documento WHERE id = :i FOR UPDATE"), {"i": doc_id}
     ).first()
     if doc is None:
         raise LookupError("documento removido durante a indexação")
@@ -100,7 +101,8 @@ def gravar_versao(
     ).first()
     # Reindexar (mesmo arquivo) mantém a versão; trocar o arquivo de um documento já indexado
     # sobe a versão; a primeira indexação fica na versão do registro.
-    nova = doc.versao + 1 if (existe_antiga and not manter_versao) else doc.versao
+    mudou_arquivo = hash_novo is not None and hash_novo != doc.hash_sha256
+    nova = doc.versao + 1 if existe_antiga and mudou_arquivo and not manter_versao else doc.versao
     conn.execute(text("DELETE FROM documento_trecho WHERE documento_id = :i"), {"i": doc_id})
     if trechos:
         conn.execute(
@@ -118,10 +120,11 @@ def gravar_versao(
     conn.execute(
         text(
             "UPDATE documento SET versao = :v, status = :s, paginas = :pg, mensagem = NULL, "
-            "hash_sha256 = COALESCE(:h, hash_sha256), "
+            "embedding_model = :modelo, hash_sha256 = COALESCE(:h, hash_sha256), "
             "tamanho_bytes = COALESCE(:tam, tamanho_bytes), atualizado_em = now() WHERE id = :i"
         ),
-        {"v": nova, "s": status, "pg": paginas, "h": hash_novo, "tam": tamanho, "i": doc_id},
+        {"v": nova, "s": status, "pg": paginas, "h": hash_novo, "tam": tamanho, "i": doc_id,
+         "modelo": ai_settings.embed_model if trechos else None},
     )
     return nova
 
@@ -161,7 +164,7 @@ _BUSCA_HIBRIDA = """
 WITH elegiveis AS (
     SELECT t.id, d.id AS doc_id, d.nome, t.pagina, t.texto, t.tsv, t.embedding
     FROM documento_trecho t JOIN documento d ON d.id = t.documento_id AND d.versao = t.versao
-    WHERE d.status IN ('INDEXADO', 'INDEXANDO')
+    WHERE d.status IN ('INDEXADO', 'INDEXANDO') AND d.embedding_model = :modelo
 ),
 q AS (
     SELECT replace(plainto_tsquery('portuguese', :q)::text, ' & ', ' | ')::tsquery AS tq
@@ -185,7 +188,7 @@ LIMIT :k
 _BUSCA_VETORIAL = """
 SELECT d.id AS doc_id, d.nome, t.pagina, t.texto, t.embedding <=> CAST(:v AS vector) AS dist
 FROM documento_trecho t JOIN documento d ON d.id = t.documento_id AND d.versao = t.versao
-WHERE d.status IN ('INDEXADO', 'INDEXANDO')
+WHERE d.status IN ('INDEXADO', 'INDEXANDO') AND d.embedding_model = :modelo
 ORDER BY t.embedding <=> CAST(:v AS vector) LIMIT :k
 """
 
@@ -200,7 +203,7 @@ def buscar(
     artigos e números que o vetor sozinho deixa de fora. `dist` é sempre a distância vetorial.
     """
     k = k or rag_settings.rag_top_k
-    params = {"v": vetor_sql(vetor), "k": k}
+    params = {"v": vetor_sql(vetor), "k": k, "modelo": ai_settings.embed_model}
     if pergunta and pergunta.strip():
         sql = _BUSCA_HIBRIDA
         params |= {"q": pergunta, "n": k * 2}

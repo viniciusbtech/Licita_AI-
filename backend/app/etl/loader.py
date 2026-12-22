@@ -1,10 +1,13 @@
 """Importação idempotente: valida, insere/atualiza/ignora e registra o lote."""
+import logging
 from dataclasses import dataclass
 
 from sqlalchemy import Connection, text
 
 from app.etl.reader import ler_arquivo
 from app.etl.validate import validar_linha
+
+log = logging.getLogger("licita.etl")
 
 COLUNAS = [
     "modalidade", "numero_processo", "objeto", "demandante", "tipo", "valor_estimado",
@@ -39,6 +42,7 @@ def importar(conn: Connection, nome: str, conteudo: bytes, origem: str,
                           "WHERE id=:i"), {"i": lote_id})
         conn.execute(text("INSERT INTO erro_importacao (lote_id, linha, mensagem) "
                           "VALUES (:l, 0, :m)"), {"l": lote_id, "m": str(exc)})
+        log.warning("importação recusada", extra={"lote_id": lote_id, "origem_dados": origem})
         raise
 
     ins = atu = ign = err = 0
@@ -84,4 +88,8 @@ def importar(conn: Connection, nome: str, conteudo: bytes, origem: str,
              "WHERE id=:id"),
         {"t": len(linhas), "i": ins, "a": atu, "g": ign, "e": err, "id": lote_id},
     )
+    log.info("importação concluída", extra={
+        "lote_id": lote_id, "origem_dados": origem, "linhas_lidas": len(linhas),
+        "inseridos": ins, "atualizados": atu, "ignorados": ign, "com_erro": err,
+    })
     return Resultado(lote_id, len(linhas), ins, atu, ign, err)

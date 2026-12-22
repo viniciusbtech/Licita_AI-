@@ -1,10 +1,12 @@
 """RAG sem banco: extração, divisão em trechos e resposta com citação (T098–T099, T103–T106)."""
 
+import httpx
 import pytest
 
 from app.ai.llm import RespostaLLM
 from app.ai.rag import SEM_EVIDENCIA, SISTEMA, montar_entrada, recorte, responder_documental
 from app.rag.chunks import dividir, dividir_pagina
+from app.rag.cli import embedder_com_cache
 from app.rag.extracao import Pagina, PDFInvalido, extrair, tem_texto_util
 from app.rag.repositorio import Achado
 from tests.pdfs import fazer_pdf
@@ -51,6 +53,21 @@ def test_sobreposicao_repete_o_fim_do_trecho_anterior():
 def test_sobreposicao_invalida():
     with pytest.raises(ValueError):
         dividir([Pagina(1, "x" * 100)], alvo=100, sobreposicao=100)
+
+
+def test_cache_da_ingestao_reaproveita_lotes_apos_interrupcao(tmp_path, monkeypatch):
+    chamadas = []
+
+    def fake(textos, **kwargs):
+        chamadas.append(textos)
+        return [[1.0] * 768 for _ in textos]
+
+    monkeypatch.setattr("app.rag.cli.embed", fake)
+    with httpx.Client() as http:
+        primeiro = embedder_com_cache(tmp_path, http)(["texto"] * 33)
+        segundo = embedder_com_cache(tmp_path, http)(["texto"] * 33)
+    assert primeiro == segundo
+    assert [len(lote) for lote in chamadas] == [32, 1]
 
 
 # --- resposta documental -------------------------------------------------------------------

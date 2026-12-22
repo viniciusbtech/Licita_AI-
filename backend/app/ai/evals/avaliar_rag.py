@@ -14,12 +14,14 @@ import unicodedata
 from datetime import date
 from pathlib import Path
 
-from app.ai.embeddings import embed
-from app.ai.llm import LLM, GeminiLLM, LLMIndisponivel, Orcamento
+from app.ai.config import ai_settings
+from app.ai.embeddings import embed, orcamento_embeddings
+from app.ai.llm import LLM, GeminiLLM, LimiteExcedido, LLMIndisponivel, Orcamento
 from app.ai.rag import responder_documental
 from app.ai.servico import RespostaChat, responder
 from app.db import engine
 from app.rag import repositorio
+from app.rag.config import rag_settings
 
 PERGUNTAS = json.loads((Path(__file__).parent / "perguntas_rag.json").read_text(encoding="utf-8"))
 DATA_BASE = date(2026, 12, 1)
@@ -37,7 +39,7 @@ def avaliar_caso(caso: dict, r: RespostaChat) -> dict:
     fatos_ok = all(re.search(_norm(f), texto) for f in caso.get("fatos", []))
     sem_proibido = not any(re.search(_norm(p), texto) for p in caso.get("proibido", []))
     esperava_citar = "respondida" in caso["status_ok"]
-    rastreavel = None
+    rastreavel = False if esperava_citar else None
     if esperava_citar and r.status == "respondida":
         aceitas = {(f["documento"], p) for f in caso.get("fontes", []) for p in f["paginas"]}
         rastreavel = any((x.documento, x.pagina) in aceitas for x in r.referencias)
@@ -58,6 +60,7 @@ def rodar(
         if categorias and caso["categoria"] not in categorias:
             continue
         inicio = time.monotonic()
+        parar = False
         try:
             def documental(p: str, caso=caso) -> RespostaChat:
                 d = responder_documental(p, llm, buscar_factory())
@@ -67,15 +70,21 @@ def rodar(
             r = responder(caso["pergunta"], llm, referencia=DATA_BASE, documental=documental)
             nota = avaliar_caso(caso, r)
             status = r.status
+            resposta = r.resposta
             refs = "; ".join(f"{x.documento} p.{x.pagina}" for x in r.referencias)
-        except LLMIndisponivel as exc:
-            status, refs = f"erro: {exc}", ""
-            nota = {"ok": False, "status_ok": False, "fatos_ok": False, "rastreavel": None,
+        except (LimiteExcedido, LLMIndisponivel) as exc:
+            status, refs, resposta = f"erro: {exc}", "", ""
+            nota = {"ok": False, "status_ok": False, "fatos_ok": False,
+                    "rastreavel": False if "respondida" in caso["status_ok"] else None,
                     "sem_proibido": True}
+            parar = isinstance(exc, LimiteExcedido) or "HTTP 429" in str(exc)
         ms = int((time.monotonic() - inicio) * 1000)
         linhas.append({"id": caso["id"], "categoria": caso["categoria"],
                        "esperado": "/".join(caso["status_ok"]), "status": status,
-                       "refs": refs, "ms": ms, **nota})
+                       "refs": refs, "resposta": resposta, "ms": ms, **nota})
+        print(f"{caso['id']}: {status} ({ms} ms)", flush=True)
+        if parar:
+            break
         time.sleep(pausa_s)
     return linhas
 
@@ -116,18 +125,24 @@ def main() -> int:
     args.add_argument("--pausa", type=float, default=6)
     args.add_argument("--categorias", help="só estas categorias (separadas por vírgula)")
     opcoes = args.parse_args()
-    llm = GeminiLLM(limite=Orcamento(10_000, 10_000_000))
+    llm = GeminiLLM(limite=Orcamento(48, 150_000))
     with engine.connect() as conn:
         def fabrica():
-            return lambda p: repositorio.buscar(conn, embed([p])[0], p)
+            return lambda p: repositorio.buscar(conn, embed([p], consulta=True)[0], p)
 
         categorias = set(opcoes.categorias.split(",")) if opcoes.categorias else None
         linhas = rodar(llm, fabrica, opcoes.pausa, categorias)
     texto = relatorio(linhas, llm.cfg.llm_model)
+    texto += (f"\n- Embeddings: `{ai_settings.embed_model}`; distância máxima: "
+              f"{rag_settings.rag_max_distancia:.2f}\n"
+              f"- Uso do benchmark: {llm.limite.chamadas} chamadas de geração, "
+              f"{llm.limite.tokens} tokens do LLM e {orcamento_embeddings.tokens} "
+              "tokens de embeddings.\n")
     print(texto)
     if opcoes.saida:
         Path(opcoes.saida).write_text(texto, encoding="utf-8")
-    return 0 if all(x["ok"] for x in linhas) else 1
+    esperadas = sum(not categorias or p["categoria"] in categorias for p in PERGUNTAS)
+    return 0 if len(linhas) == esperadas and all(x["ok"] for x in linhas) else 1
 
 
 if __name__ == "__main__":

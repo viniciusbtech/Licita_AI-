@@ -130,6 +130,21 @@ Validação inclui a lista de campos (sem ecoar o valor enviado):
 | 502 / 503 | `falha_externa` / `indisponivel` |
 | 500 | `erro_interno` (sem detalhes internos) |
 
+## Identificador de requisição
+Toda resposta traz `X-Request-ID`, o mesmo que aparece nos logs JSON da API (`docker compose logs backend`). Informe-o ao relatar um erro.
+
+## Limite de requisições por IP
+Janela deslizante; acima do teto a API responde `429` (`limite_excedido`) com `Retry-After` em segundos.
+
+| Rotas | Padrão | Variável |
+| --- | --- | --- |
+| `POST /chat` e `/chat/documentos` (contador único) | 10/min e 50/dia | `LIMITE_CHAT_MIN`, `LIMITE_CHAT_DIA` |
+| `POST /auth/login` | 10 a cada 5 min | `LIMITE_LOGIN_5MIN` |
+| `/processos/exportar.csv` | 10/min | `LIMITE_EXPORTAR_MIN` |
+| Demais rotas (menos `/health*` e `OPTIONS`) | 300/min | `LIMITE_GERAL_MIN` |
+
+Os contadores ficam em memória (um processo de API; zeram ao reiniciar). Atrás de proxy, defina `FORWARDED_ALLOW_IPS`, senão todos os visitantes contam como o IP do proxy.
+
 ## Chat (Claude-B)
 `POST /chat` é público. Corpo: `{"pergunta": "..."}` (3 a 500 caracteres; nenhum outro campo). Cada pergunta é independente (sem histórico).
 

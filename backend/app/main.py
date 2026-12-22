@@ -9,15 +9,23 @@ from app import routers
 from app.config import settings
 from app.db import engine
 from app.errors import registrar
+from app.limite import LimiteRequisicoes
+from app.observabilidade import RegistroRequisicoes, configurar
+
+configurar(settings.log_nivel)
 
 app = FastAPI(title="Licita_AI API", version="0.1.0")
 
+# Adicionado antes do CORS para ficar por dentro dele: o 429 também leva os cabeçalhos CORS.
+app.add_middleware(LimiteRequisicoes)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[o.strip() for o in settings.cors_origins.split(",") if o.strip()],
     allow_methods=["GET", "POST", "DELETE"],
     allow_headers=["Authorization", "Content-Type", "Accept-Language"],
 )
+# O último adicionado fica por fora: mede e registra inclusive o 429 e o preflight.
+app.add_middleware(RegistroRequisicoes)
 
 registrar(app)
 

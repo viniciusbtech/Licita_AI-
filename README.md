@@ -63,11 +63,13 @@ Requer os dados de `data/mock` com `DATA_BASE=2026-12-01`.
 
 ## Documentos do assistente (RAG)
 Rota pública: `POST /chat` (roteia dados × documentos) e `POST /chat/documentos` (só documentos). Tela admin: `/admin/documentos`. Os PDFs ficam em `data/documents/` (fora do Git); `manifesto.json` lista os autorizados (`publico: true`). O Administrador também envia PDFs por `POST /admin/documentos` (ver contrato).
+Configure `CLOUDFLARE_ACCOUNT_ID` e `CLOUDFLARE_API_TOKEN` no `.env` para gerar embeddings com `@cf/google/embeddinggemma-2` (768 dimensões). O Gemini continua gerando as respostas.
 ```bash
+docker compose up -d --build
 docker compose cp data/documents/. backend:/tmp/docs/
-docker compose exec backend python -m app.rag.cli /tmp/docs     # indexa os autorizados
+docker compose exec backend python -m app.rag.cli /tmp/docs --cache-dir /tmp/rag-cache
 ```
-A cota gratuita de embeddings do Gemini é de 100 textos por minuto: a ingestão se ajusta a ela (a Lei 14.133 leva ~4 min; o PDF do TCU, ~45 min). Os trechos dos PDFs e as perguntas são enviados ao Google.
+O CLI reprocessa automaticamente os documentos indexados com outro modelo. A opção `--cache-dir` preserva lotes concluídos para retomar a ingestão após falhas e evitar consumo repetido. Os trechos e as perguntas documentais são enviados à Cloudflare para vetorização. O limiar `RAG_MAX_DISTANCIA` deve acompanhar a calibração do modelo.
 
 ## Administração (API)
 ```bash

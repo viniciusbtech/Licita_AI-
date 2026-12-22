@@ -4,11 +4,12 @@ from dataclasses import dataclass
 from functools import lru_cache
 
 import psycopg
-from sqlalchemy import Engine, create_engine
+from sqlalchemy import Engine
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.ai.config import ai_settings
+from app.db import criar_engine
 
 USUARIO_LEITURA = "licita_readonly"
 MAX_CELULA = 2000
@@ -38,7 +39,7 @@ def _engine(url: str) -> Engine:
     if not url or make_url(url).username != USUARIO_LEITURA:
         raise BancoIndisponivel(f"READONLY_DATABASE_URL deve usar a conta {USUARIO_LEITURA}")
     # Pool pequeno e fixo: o chat nunca ocupa mais que 3 conexões do banco.
-    return create_engine(url, pool_size=3, max_overflow=0, pool_timeout=5, pool_pre_ping=True)
+    return criar_engine(url, pool_size=3, max_overflow=0)
 
 
 def executar(sql: str, max_linhas: int | None = None, timeout_ms: int | None = None) -> Resultado:
@@ -47,7 +48,7 @@ def executar(sql: str, max_linhas: int | None = None, timeout_ms: int | None = N
     timeout = int(timeout_ms or ai_settings.chat_timeout_ms)
     try:
         conexao = _engine(ai_settings.readonly_database_url).raw_connection()
-    except SQLAlchemyError as exc:
+    except (SQLAlchemyError, psycopg.Error) as exc:  # raw_connection não embrulha o driver
         raise BancoIndisponivel("sem conexão com o banco") from exc
     try:
         with conexao.cursor() as cursor:

@@ -48,6 +48,9 @@ def registrar(app: FastAPI) -> None:
     @app.exception_handler(Exception)
     async def erro_interno(request: Request, exc: Exception):
         log.exception("erro não tratado em %s %s", request.method, request.url.path)
+        # Esta resposta sai por fora dos middlewares: o identificador é posto aqui.
+        rid = getattr(request.state, "request_id", None)
         return JSONResponse(
-            {"detail": "erro interno", "codigo": "erro_interno"}, status_code=500
+            {"detail": "erro interno", "codigo": "erro_interno"}, status_code=500,
+            headers={"X-Request-ID": rid} if rid else None,
         )

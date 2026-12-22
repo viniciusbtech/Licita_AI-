@@ -6,9 +6,16 @@ from sqlalchemy import create_engine, text
 
 from app.auth import hash_senha
 from app.db import get_conn
+from app.limite import limitador
 from app.main import app
 
 SENHA = "senha-de-teste-123"
+
+
+@pytest.fixture(autouse=True)
+def limite_zerado():
+    """Os contadores por IP são globais: um teste não pode consumir o limite do outro."""
+    limitador.limpar()
 
 
 @pytest.fixture()

@@ -17,8 +17,10 @@ class AISettings(BaseSettings):
     llm_max_chamadas_dia: int = 200
     llm_max_tokens_dia: int = 300_000
 
-    embed_model: str = "gemini-embedding-2"
+    embed_model: str = "@cf/google/embeddinggemma-2"
     embed_dim: int = 768
+    cloudflare_account_id: str = ""
+    cloudflare_api_token: SecretStr = SecretStr("")
 
     readonly_database_url: str = ""
     chat_max_linhas: int = 100

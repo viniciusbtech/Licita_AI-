@@ -16,6 +16,18 @@ class Settings(BaseSettings):
     sheets_id: str = ""
     sheets_gids: str = ""  # gids das abas, separados por vírgula
     sync_intervalo_s: int = 30  # intervalo mínimo entre sincronizações
+    log_nivel: str = "INFO"
+    # Preços em US$ por milhão de tokens, para o custo estimado nos logs (T128). Vazio = sem custo.
+    preco_llm_entrada_usd_milhao: float | None = None
+    preco_llm_saida_usd_milhao: float | None = None
+    preco_embedding_usd_milhao: float | None = None
+    # Limite de requisições por IP (T126)
+    limite_ativo: bool = True
+    limite_chat_min: int = 10
+    limite_chat_dia: int = 50
+    limite_login_5min: int = 10
+    limite_exportar_min: int = 10
+    limite_geral_min: int = 300
 
 
 settings = Settings()

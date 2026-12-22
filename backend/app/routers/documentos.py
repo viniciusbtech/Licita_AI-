@@ -2,6 +2,7 @@
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, UploadFile
 
+from app.ai.config import ai_settings
 from app.auth import admin_atual
 from app.rag import ingestao, repositorio
 from app.rag.config import rag_settings
@@ -16,10 +17,14 @@ def get_embedder() -> Embedder:
 
 
 def _publico(d: dict) -> dict:
+    mensagem = d["mensagem"]
+    if d["status"] == "INDEXADO" and d["embedding_model"] != ai_settings.embed_model:
+        mensagem = "Modelo de embeddings desatualizado; reindexe o documento."
     return {
         "id": d["id"], "nome": d["nome"], "status": d["status"], "versao": d["versao"],
         "paginas": d["paginas"], "trechos": d["trechos"], "tamanho_bytes": d["tamanho_bytes"],
-        "mensagem": d["mensagem"], "atualizado_em": d["atualizado_em"],
+        "mensagem": mensagem, "atualizado_em": d["atualizado_em"],
+        "embedding_model": d["embedding_model"],
     }
 
 

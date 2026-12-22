@@ -6,6 +6,6 @@
     {"arquivo": "instrumento-de-padronizacao-dos-procedimento-de-contratacao-agu-fev-2024.pdf", "titulo": "Instrumento de padronização dos procedimentos de contratação (AGU, fev/2024)", "origem": "AGU", "publico": true},
     {"arquivo": "Listas de verificação da AGU.pdf", "titulo": "Listas de verificação da AGU", "origem": "AGU", "publico": true},
     {"arquivo": "Licitacoes-e-Contratos-Orientacoes-e-Jurisprudencia-do-TCU-5a-Edicao-29-08-2024.pdf", "titulo": "Licitações e Contratos — Orientações e Jurisprudência do TCU (5ª ed.)", "origem": "TCU", "publico": true},
-    {"arquivo": "Fluxos e instruções processuais da CCL_UFPI.pdf", "titulo": "Fluxos e instruções processuais da CCL/UFPI", "origem": "UFPI", "publico": false, "motivo": "aguarda o dono confirmar que o documento é público"}
+    {"arquivo": "Fluxos e instruções processuais da CCL_UFPI.pdf", "titulo": "Fluxos e instruções processuais da CCL/UFPI", "origem": "UFPI", "publico": true}
   ]
 }
