@@ -43,3 +43,9 @@ Thumbs.db
 # Planejamento interno (não versionar)
 TASKS.md
 requisistosdoProjetos_prad.md
+
+# Documentação interna (só local)
+docs/
+
+# Backups do banco
+*.dump

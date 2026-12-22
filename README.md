@@ -4,12 +4,6 @@ Plataforma web **pública** para acompanhar processos de compras públicas (Preg
 
 > Em desenvolvimento. Os dados de demonstração são **fictícios** (`data/mock/`).
 
-## Documentação
-- [Produto e requisitos](docs/01-produto.md)
-- [Indicadores e regras de negócio](docs/02-regras-de-negocio.md)
-- [Wireframes](docs/03-wireframes.md) · [Arquitetura](docs/04-arquitetura.md) · [Decisões](docs/05-decisoes.md)
-- [Tarefas](TASKS.md)
-
 ## Como rodar (desenvolvimento)
 ```bash
 cp .env.example .env      # ajuste as senhas
@@ -51,7 +45,7 @@ As imagens finais executam como usuários sem privilégios de root e contêm ape
 Para executar a suíte sem PostgreSQL e sem serviços externos, use `pytest -m "not integration"` a partir de `backend/`. Ela inclui ETL, regras de negócio, autorização, validador SQL e testes com dependências simuladas. Os casos que requerem PostgreSQL/pgvector usam o marcador `integration` e podem ser selecionados com `pytest -m integration` no banco isolado.
 
 ## API pública (somente leitura)
-`GET /processos`, `/processos/{modalidade}/{número}`, `/processos/exportar.csv`, `/kpis`, `/graficos/*` e `/filtros`. Contrato completo em [docs/08-contrato-api.md](docs/08-contrato-api.md).
+`GET /processos`, `/processos/{modalidade}/{número}`, `/processos/exportar.csv`, `/kpis`, `/graficos/*` e `/filtros`. Contrato interativo em `/docs`.
 
 ## Assistente (Text-to-SQL)
 Defina `LLM_API_KEY` (Google AI Studio) no `.env` e rode `docker compose up -d --build`. Rota: `POST /chat`. As perguntas são enviadas ao Google.
@@ -62,7 +56,7 @@ docker compose exec backend python -m app.ai.evals.avaliar --real   # chama o Ge
 Requer os dados de `data/mock` com `DATA_BASE=2026-12-01`.
 
 ## Documentos do assistente (RAG)
-Rota pública: `POST /chat` (roteia dados × documentos) e `POST /chat/documentos` (só documentos). Tela admin: `/admin/documentos`. Os PDFs ficam em `data/documents/` (fora do Git); `manifesto.json` lista os autorizados (`publico: true`). O Administrador também envia PDFs por `POST /admin/documentos` (ver contrato).
+Rota pública: `POST /chat` (roteia dados × documentos) e `POST /chat/documentos` (só documentos). Tela admin: `/admin/documentos`. Os PDFs ficam em `data/documents/` (fora do Git); `manifesto.json` lista os autorizados (`publico: true`). O Administrador também envia PDFs por `POST /admin/documentos` (ver `/docs`).
 Configure `CLOUDFLARE_ACCOUNT_ID` e `CLOUDFLARE_API_TOKEN` no `.env` para gerar embeddings com `@cf/google/embeddinggemma-2` (768 dimensões). O Gemini continua gerando as respostas.
 ```bash
 docker compose up -d --build
