@@ -3,6 +3,9 @@
 Os contadores ficam em memória: valem por processo e zeram ao reiniciar a API. O IP é o da conexão
 (`scope["client"]`); atrás de proxy, o uvicorn só aceita `X-Forwarded-For` dos endereços listados
 em `FORWARDED_ALLOW_IPS`, então o cliente não consegue forjar o próprio IP.
+
+Em hospedagem cujo proxy apenas acrescenta ao `X-Forwarded-For` enviado pelo cliente (Render), use
+`IP_HEADER` com um cabeçalho que a borda sempre sobrescreve, como `cf-connecting-ip`.
 """
 
 import ipaddress
@@ -10,6 +13,7 @@ import math
 import time
 from collections import deque
 
+from starlette.datastructures import Headers
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
@@ -19,8 +23,14 @@ ISENTAS = ("/health", "/health/db")
 FAXINA_S = 300
 
 
-def _cliente(scope: Scope) -> str:
+def _cliente(scope: Scope, cabecalho: str = "") -> str:
     host = (scope.get("client") or ("desconhecido", 0))[0]
+    if cabecalho:
+        valor = Headers(scope=scope).get(cabecalho, "").strip()
+        try:
+            host = str(ipaddress.ip_address(valor))
+        except ValueError:
+            pass  # ausente ou inválido: vale o IP da conexão
     try:
         ip = ipaddress.ip_address(host)
     except ValueError:
@@ -97,7 +107,7 @@ class LimiteRequisicoes:
             and scope["path"] not in ISENTAS
         ):
             nome, regras = _regras(scope["method"], scope["path"], settings)
-            espera = limitador.registrar(nome, _cliente(scope), regras)
+            espera = limitador.registrar(nome, _cliente(scope, settings.ip_header), regras)
             if espera:
                 resposta = JSONResponse(
                     {"detail": "muitas requisições; tente novamente mais tarde",

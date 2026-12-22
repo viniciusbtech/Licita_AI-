@@ -24,9 +24,11 @@ function message(status: number): MessageKey {
   if (status === 404) return "resourceNotFound";
   return "requestFailed";
 }
+// Hospedagem gratuita adormece a API, que leva cerca de 1 minuto para responder de novo.
+const DEFAULT_TIMEOUT_MS = 75000;
 type ApiOptions = RequestInit & { token?: string; timeoutMs?: number };
 async function request(path: string, options: ApiOptions, accept: string) {
-  const { token, timeoutMs = 15000, ...init } = options;
+  const { token, timeoutMs = DEFAULT_TIMEOUT_MS, ...init } = options;
   const headers = new Headers(init.headers);
   headers.set("Accept", accept);
   if (typeof document !== "undefined")

@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     preco_embedding_usd_milhao: float | None = None
     # Limite de requisições por IP (T126)
     limite_ativo: bool = True
+    ip_header: str = ""  # cabeçalho com o IP real, definido pela borda; vazio = IP da conexão
     limite_chat_min: int = 10
     limite_chat_dia: int = 50
     limite_login_5min: int = 10

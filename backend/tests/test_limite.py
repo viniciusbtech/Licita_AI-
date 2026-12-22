@@ -60,6 +60,16 @@ def test_ipv6_agrupado_por_64():
     assert _cliente({"client": None}) == "desconhecido"
 
 
+def test_ip_vem_do_cabecalho_configurado():
+    def scope(valor):
+        cabecalhos = [(b"cf-connecting-ip", valor), (b"x-forwarded-for", b"198.51.100.1")]
+        return {"client": ("10.0.0.1", 0), "headers": cabecalhos}
+
+    assert _cliente(scope(b"203.0.113.9"), "cf-connecting-ip") == "203.0.113.9"
+    assert _cliente(scope(b"nao-e-ip"), "cf-connecting-ip") == "10.0.0.1"
+    assert _cliente(scope(b"203.0.113.9")) == "10.0.0.1"  # sem configurar, o cabeçalho é ignorado
+
+
 @pytest.fixture()
 def http(monkeypatch):
     monkeypatch.setattr(settings, "limite_ativo", True)
