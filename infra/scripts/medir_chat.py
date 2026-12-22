@@ -2,7 +2,7 @@
 
     python infra/scripts/medir_chat.py --base http://localhost:8000
 
-Chama o provedor real e gasta cota: 16 perguntas de dados (1 chamada ao modelo cada) e
+Chama o provedor real e gasta cota: 15 perguntas de dados (1 chamada ao modelo cada) e
 8 documentais (2 chamadas e 1 embedding cada). A pausa entre elas respeita o limite de
 10 perguntas por minuto por IP (o limite diário é 50).
 """
@@ -23,7 +23,7 @@ def perguntas() -> list[tuple[str, str]]:
     def ler(nome: str) -> list[dict]:
         return json.loads((EVALS / nome).read_text(encoding="utf-8"))
 
-    dados = [p["pergunta"] for p in ler("perguntas.json") if p["status"] == "ok"][:16]
+    dados = [p["pergunta"] for p in ler("perguntas.json") if p["status"] == "ok"]
     docs = [p["pergunta"] for p in ler("perguntas_rag.json") if p["categoria"] == "documental"]
     return [("dados", p) for p in dados] + [("documentos", p) for p in docs[:8]]
 

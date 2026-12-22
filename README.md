@@ -26,6 +26,16 @@ A carga usa somente os CSVs fictícios de `data/mock/`. Para repetir a carga sem
 
 As portas externas são configuráveis por `POSTGRES_HOST_PORT`, `API_HOST_PORT` e `FRONTEND_HOST_PORT`. Se alterar a porta da API, ajuste `NEXT_PUBLIC_API_URL` antes de reconstruir o frontend. Se alterar a porta do frontend, ajuste também `CORS_ORIGINS`.
 
+## Publicação (HTTPS)
+Banco, API e front só atendem em `127.0.0.1`. Para publicar, aponte o domínio para o servidor, abra as portas 80 e 443, defina `DOMINIO` no `.env` e use os dois arquivos em **todos** os comandos `up`:
+```bash
+docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --build
+```
+O Caddy emite e renova o certificado; a API fica em `https://DOMINIO/api`.
+
+## Backup
+O serviço `backup` grava o banco em `./backups` ao subir e a cada 24 h, mantendo 7 dias (`BACKUP_INTERVALO_S`, `BACKUP_DIAS`). Copie essa pasta para fora da máquina.
+
 ## Convenção de commits
 `tipo(escopo): descrição` — tipos: `feat`, `fix`, `docs`, `test`, `chore`, `refactor`, `ci`.
 

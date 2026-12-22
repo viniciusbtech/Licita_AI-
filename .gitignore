@@ -49,3 +49,4 @@ docs/
 
 # Backups do banco
 *.dump
+backups/
