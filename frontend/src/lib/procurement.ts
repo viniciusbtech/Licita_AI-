@@ -20,6 +20,9 @@ export type ProcurementRecord = {
   finalCents?: number | null;
   closedAt?: string;
   publishedAt?: string;
+  daysOpen?: number | null;
+  daysWithoutMovement?: number | null;
+  processingDays?: number | null;
 };
 export const procedures = ["auction", "directAward", "nonCompetitive"] as const;
 export const referenceDate = "2026-12-01";

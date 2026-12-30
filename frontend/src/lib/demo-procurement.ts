@@ -1,7 +1,7 @@
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { demoMode } from "./api";
-import type { ProcurementRecord } from "./procurement";
+import { daysSince, isActive, type ProcurementRecord } from "./procurement";
 
 const sources = [
   ["pregao_mock.csv", "auction"],
@@ -28,7 +28,7 @@ export async function loadDemoProcurement(): Promise<{
             .slice(1, -1)
             .split('";"')
             .map((value) => value.replace(/""/g, '"'));
-          return {
+          const record: ProcurementRecord = {
             procedure,
             purchaseType:
               fields[8] === "BENS" ? "goods" : fields[8] === "SERVIÇOS" ? "services" : "unknown",
@@ -45,7 +45,19 @@ export async function loadDemoProcurement(): Promise<{
             finalCents: fields[7] ? Math.round(Number(fields[7]) * 100) : null,
             closedAt: fields[13],
             publishedAt: fields[5],
-          } satisfies ProcurementRecord;
+          };
+          const active = isActive(record);
+          const opening = daysSince(record.openedAt);
+          const closing = daysSince(record.closedAt ?? "");
+          return {
+            ...record,
+            daysOpen: active ? opening : null,
+            daysWithoutMovement: active ? daysSince(record.lastMovement) : null,
+            processingDays:
+              !active && opening !== null && closing !== null && opening >= closing
+                ? opening - closing
+                : null,
+          };
         });
       return { data, modified: info.mtimeMs };
     }),

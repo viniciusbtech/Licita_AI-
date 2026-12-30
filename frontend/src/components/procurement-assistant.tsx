@@ -6,8 +6,15 @@ import { useLanguage } from "@/lib/i18n";
 import type { MessageKey } from "@/lib/translations";
 import { Button } from "./ui";
 
-export type QuickQuery = "showAlerts" | "showActive" | "showAll";
-const queries: QuickQuery[] = ["showAlerts", "showActive", "showAll"];
+export type QuickQuery =
+  "showAlerts" | "showActive" | "showAll" | "showClosed" | "showActiveAuctions";
+const queries: QuickQuery[] = [
+  "showAlerts",
+  "showActive",
+  "showAll",
+  "showClosed",
+  "showActiveAuctions",
+];
 type Exchange = {
   query: QuickQuery | null;
   text?: string;

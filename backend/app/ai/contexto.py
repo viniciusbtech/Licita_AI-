@@ -50,6 +50,9 @@ REGRAS = """\
 - Valor total: SUM(valor_estimado). Valor homologado: SUM(COALESCE(valor_final, valor_estimado))
   WHERE grupo_situacao = 'HOMOLOGADO'.
 - Tempo de tramitação: AVG(dias_tramitacao). Tempo em aberto: AVG(dias_em_aberto).
+- Ranking por inatividade: filtre ativo e dias_sem_movimentacao IS NOT NULL; ordene por
+  dias_sem_movimentacao DESC. Ranking de valor final registrado de homologados: filtre
+  grupo_situacao = 'HOMOLOGADO' e valor_final IS NOT NULL; não substitua por valor_estimado.
 - Evolução mensal: agrupe date_trunc('month', data_abertura).
 - Busca por texto em objeto e demandante: ILIKE '%termo%'."""
 
@@ -65,6 +68,15 @@ Pergunta: Direct award com valor acima de 100 mil reais
 {"tipo": "sql", "sql": "SELECT numero_processo, objeto, valor_estimado FROM v_processos WHERE \
 modalidade = 'Dispensa' AND valor_estimado > 100000 ORDER BY valor_estimado DESC", \
 "titulo": "Dispensas acima de 100 mil", "mensagem": ""}
+Pergunta: Quais os 5 processos ativos há mais tempo sem movimentação?
+{"tipo": "sql", "sql": "SELECT numero_processo, modalidade, objeto, setor_atual, situacao, \
+dias_sem_movimentacao FROM v_processos WHERE ativo AND dias_sem_movimentacao IS NOT NULL \
+ORDER BY dias_sem_movimentacao DESC LIMIT 5", "titulo": "Processos com maior inatividade", \
+"mensagem": ""}
+Pergunta: Quais os 5 processos homologados com maior valor final registrado?
+{"tipo": "sql", "sql": "SELECT numero_processo, modalidade, objeto, demandante, valor_final \
+FROM v_processos WHERE grupo_situacao = 'HOMOLOGADO' AND valor_final IS NOT NULL \
+ORDER BY valor_final DESC LIMIT 5", "titulo": "Homologados com maior valor final", "mensagem": ""}
 Pergunta: Quais são os maiores?
 {"tipo": "esclarecer", "sql": "", "titulo": "", "mensagem": "Maiores por qual critério: valor \
 estimado ou tempo em aberto?"}

@@ -9,7 +9,13 @@ import type { MessageKey } from "@/lib/translations";
 import { Button } from "./ui";
 
 type Exchange = { question: string; answer?: ChatResponse; error?: MessageKey };
-const suggestions = ["askActive", "askValue", "askUnits"] as const;
+const suggestions = [
+  "askActive",
+  "askValue",
+  "askUnits",
+  "askLongestInactive",
+  "askLargestAwarded",
+] as const;
 
 export function LiveAssistant({ onClose, full = false }: { onClose?: () => void; full?: boolean }) {
   const { t } = useLanguage();
