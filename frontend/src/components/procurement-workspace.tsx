@@ -21,6 +21,7 @@ import { PublicDataState } from "./public-page";
 import { FilterBar } from "./procurement-filters";
 import { demoMode } from "@/lib/api";
 import { LiveProcurementWorkspace } from "./live-procurement-workspace";
+import type { MessageKey } from "@/lib/translations";
 
 type View = "dashboard" | "processes" | "assistant";
 const filterKeys = Object.keys(emptyFilters) as (keyof Filters)[];
@@ -78,19 +79,24 @@ function DemoProcurementWorkspace({
     window.history.replaceState(null, "", url);
   }
   function applyQuery(query: QuickQuery) {
-    const next =
-      query === "showAll"
-        ? emptyFilters
-        : { ...filters, status: query === "showAlerts" ? "alert" : "active" };
+    const queryFilters: Record<QuickQuery, Partial<Filters>> = {
+      showAll: emptyFilters,
+      showAlerts: { status: "alert" },
+      showActive: { status: "active" },
+      showClosed: { status: "closed" },
+      showActiveAuctions: { procedure: "auction", status: "active" },
+    };
+    const next = { ...filters, ...queryFilters[query] };
     setFilters(next);
     setHasQuery(true);
-    const message =
-      query === "showAlerts"
-        ? "alertAnswer"
-        : query === "showActive"
-          ? "activeAnswer"
-          : "allAnswer";
-    return { count: filterRecords(records, next, locale).length, message } as const;
+    const messages: Record<QuickQuery, MessageKey> = {
+      showAlerts: "alertAnswer",
+      showActive: "activeAnswer",
+      showAll: "allAnswer",
+      showClosed: "closedAnswer",
+      showActiveAuctions: "activeAuctionsAnswer",
+    };
+    return { count: filterRecords(records, next, locale).length, message: messages[query] };
   }
   async function exportPdf() {
     setExporting(true);

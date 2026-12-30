@@ -837,6 +837,20 @@ input[aria-invalid="true"] {
   border-collapse: collapse;
   font-size: 12px;
 }
+.procurement-table-full {
+  min-width: 1600px;
+}
+.procurement-table-full .process-subject {
+  min-width: 220px;
+  overflow-wrap: anywhere;
+}
+.procurement-table-full .process-stage {
+  min-width: 150px;
+}
+.procurement-table-full th,
+.process-date {
+  white-space: nowrap;
+}
 .procurement-table th {
   text-align: left;
   font-size: 11px;
@@ -909,6 +923,7 @@ input[aria-invalid="true"] {
 }
 .record-details {
   padding: 12px;
+  max-width: 650px;
 }
 .record-details dl {
   display: grid;

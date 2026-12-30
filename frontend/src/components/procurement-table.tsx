@@ -58,8 +58,13 @@ export function ProcurementTable({
   const visible = remote
     ? sorted
     : sorted.slice(currentPage * pageSize, (currentPage + 1) * pageSize);
+  const columnCount = preview ? 6 : 13;
   const money = new Intl.NumberFormat(locale, { style: "currency", currency: "BRL" });
-  const date = (value: string) =>
+  const amount = (cents: number | null | undefined) =>
+    cents == null ? "—" : money.format(cents / 100);
+  const days = (value: number | null | undefined) =>
+    value == null ? "—" : `${value.toLocaleString(locale)} ${t("days")}`;
+  const date = (value?: string) =>
     value
       ? new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(
           new Date(value + "T00:00:00Z"),
@@ -82,7 +87,7 @@ export function ProcurementTable({
         )}
       </header>
       <div className="table-scroll" tabIndex={0} role="region" aria-label={t("recordsTitle")}>
-        <table className="procurement-table">
+        <table className={`procurement-table${preview ? "" : " procurement-table-full"}`}>
           <thead>
             <tr>
               <th
@@ -103,6 +108,8 @@ export function ProcurementTable({
               </th>
               <th>{t("subject")}</th>
               <th>{t("procedure")}</th>
+              <th>{t("recordUnit")}</th>
+              {!preview && <th>{t("purchaseType")}</th>}
               <th
                 aria-sort={sort === "asc" ? "ascending" : sort === "desc" ? "descending" : "none"}
               >
@@ -117,7 +124,17 @@ export function ProcurementTable({
                   {t("value")} <ArrowDownUp size={14} />
                 </button>
               </th>
+              {!preview && <th>{t("finalValue")}</th>}
               <th>{t("status")}</th>
+              {!preview && (
+                <>
+                  <th>{t("recordStatus")}</th>
+                  <th>{t("currentSector")}</th>
+                  <th>{t("openingDate")}</th>
+                  <th>{t("lastMovement")}</th>
+                  <th>{t("daysWithoutMovement")}</th>
+                </>
+              )}
             </tr>
           </thead>
           <tbody>
@@ -139,22 +156,30 @@ export function ProcurementTable({
                       {record.id}
                     </button>
                   </td>
-                  <td>{subjectLabel(record, locale)}</td>
+                  <td className="process-subject">{subjectLabel(record, locale)}</td>
                   <td>{t(record.procedure)}</td>
-                  <td className="money">
-                    {record.estimatedCents === null
-                      ? "—"
-                      : money.format(record.estimatedCents / 100)}
-                  </td>
+                  <td>{unitLabel(record.unit, locale)}</td>
+                  {!preview && <td>{t(record.purchaseType)}</td>}
+                  <td className="money">{amount(record.estimatedCents)}</td>
+                  {!preview && <td className="money">{amount(record.finalCents)}</td>}
                   <td>
                     <span className={`status-chip status-${statusKey(record)}`}>
                       {t(statusKey(record))}
                     </span>
                   </td>
+                  {!preview && (
+                    <>
+                      <td className="process-stage">{stageLabel(record, locale)}</td>
+                      <td>{record.sector || "—"}</td>
+                      <td className="process-date">{date(record.openedAt)}</td>
+                      <td className="process-date">{date(record.lastMovement)}</td>
+                      <td className="process-date">{days(record.daysWithoutMovement)}</td>
+                    </>
+                  )}
                 </tr>
                 {selected === record.procedure + ":" + record.id && (
                   <tr>
-                    <td colSpan={5}>
+                    <td colSpan={columnCount}>
                       <div className="record-details">
                         <strong>{t("recordDetails")}</strong>
                         <dl>
@@ -171,12 +196,48 @@ export function ProcurementTable({
                             <dd>{stageLabel(record, locale)}</dd>
                           </div>
                           <div>
+                            <dt>{t("currentSector")}</dt>
+                            <dd>{record.sector || "—"}</dd>
+                          </div>
+                          <div>
+                            <dt>{t("value")}</dt>
+                            <dd>{amount(record.estimatedCents)}</dd>
+                          </div>
+                          <div>
+                            <dt>{t("finalValue")}</dt>
+                            <dd>{amount(record.finalCents)}</dd>
+                          </div>
+                          <div>
                             <dt>{t("openingDate")}</dt>
                             <dd>{date(record.openedAt)}</dd>
                           </div>
                           <div>
                             <dt>{t("lastMovement")}</dt>
                             <dd>{date(record.lastMovement)}</dd>
+                          </div>
+                          <div>
+                            <dt>{t("publicationDate")}</dt>
+                            <dd>{date(record.publishedAt)}</dd>
+                          </div>
+                          <div>
+                            <dt>{t("stageEntryDate")}</dt>
+                            <dd>{date(record.stageEnteredAt)}</dd>
+                          </div>
+                          <div>
+                            <dt>{t("closingDate")}</dt>
+                            <dd>{date(record.closedAt)}</dd>
+                          </div>
+                          <div>
+                            <dt>{t("daysOpen")}</dt>
+                            <dd>{days(record.daysOpen)}</dd>
+                          </div>
+                          <div>
+                            <dt>{t("daysWithoutMovement")}</dt>
+                            <dd>{days(record.daysWithoutMovement)}</dd>
+                          </div>
+                          <div>
+                            <dt>{t("processingDays")}</dt>
+                            <dd>{days(record.processingDays)}</dd>
                           </div>
                         </dl>
                       </div>
@@ -187,7 +248,7 @@ export function ProcurementTable({
             ))}
             {!visible.length && (
               <tr>
-                <td colSpan={5} className="table-empty">
+                <td colSpan={columnCount} className="table-empty">
                   {t("noFilteredRecords")}
                 </td>
               </tr>

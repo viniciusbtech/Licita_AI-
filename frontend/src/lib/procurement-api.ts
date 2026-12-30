@@ -105,6 +105,9 @@ export function mapRecord(row: ProcessRow): ProcurementRecord {
     finalCents: row.valor_final === null ? null : Math.round(Number(row.valor_final) * 100),
     closedAt: row.data_encerramento ?? "",
     publishedAt: row.data_publicacao ?? "",
+    daysOpen: row.dias_em_aberto,
+    daysWithoutMovement: row.dias_sem_movimentacao,
+    processingDays: row.dias_tramitacao,
   };
 }
 export function buildApiFilters(filters: Filters): URLSearchParams {
